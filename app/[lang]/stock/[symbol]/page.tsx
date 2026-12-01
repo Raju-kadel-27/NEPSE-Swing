@@ -22,6 +22,7 @@ import { OddsCard } from "@/components/odds-card";
 import { PositionCalculator } from "@/components/position-calculator";
 import { Advanced } from "@/components/mode";
 import { ReportCardView } from "@/components/report-card-view";
+import { WatchButton } from "@/components/watchlist";
 import { marketHealth } from "@/lib/market-health";
 import { reportCard } from "@/lib/report-card";
 import { getMarketOverview, getMeta, getPicks, getStock } from "@/lib/data";
@@ -160,9 +161,12 @@ async function StockView({ params, searchParams }: { params: PageProps<"/[lang]/
           <p className="text-muted-foreground">{pick.name}</p>
           <ExternalLinks symbol={pick.symbol} className="mt-2" />
         </div>
-        <div className="text-right">
-          <div className="text-3xl font-semibold tabular-nums">{c.rs} {num(pick.price)}</div>
-          <ChangeText pct={pick.changePct} className="text-sm" /> <span className="text-xs text-muted-foreground">{t.lastDay}</span>
+        <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:flex-col sm:items-end sm:gap-2">
+          <div className="sm:text-right">
+            <div className="text-3xl font-semibold tabular-nums">{c.rs} {num(pick.price)}</div>
+            <ChangeText pct={pick.changePct} className="text-sm" /> <span className="text-xs text-muted-foreground">{t.lastDay}</span>
+          </div>
+          <WatchButton symbol={pick.symbol} />
         </div>
       </header>
 

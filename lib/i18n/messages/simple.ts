@@ -3,7 +3,7 @@ import { messages } from "../define";
 // Plain-language copy for Simple mode: new home, report card, amount picker, mode switch, bottom tabs, welcome and About.
 const en = {
   mode: { simple: "Simple", pro: "Pro", title: "Switch between Simple and Pro view", aria: "View mode" },
-  tabs: { today: "Today", stocks: "All stocks", check: "Check a tip", learn: "Learn", record: "Our record", aria: "Main" },
+  tabs: { today: "Today", stocks: "All stocks", check: "Check a tip", learn: "Learn", list: "My list", record: "Our record", aria: "Main" },
   updated: (d: string) => `Prices from ${d} close`,
   light: {
     question: "Is today a good day to buy?",
@@ -130,7 +130,7 @@ const en = {
 
 const ne: typeof en = {
   mode: { simple: "सजिलो", pro: "प्रो", title: "सजिलो र प्रो दृश्यबीच बदल्नुहोस्", aria: "दृश्य" },
-  tabs: { today: "आज", stocks: "सबै शेयर", check: "टिप्स जाँच", learn: "सिक्नुहोस्", record: "हाम्रो रेकर्ड", aria: "मुख्य" },
+  tabs: { today: "आज", stocks: "सबै शेयर", check: "टिप्स जाँच", learn: "सिक्नुहोस्", list: "मेरो सूची", record: "हाम्रो रेकर्ड", aria: "मुख्य" },
   updated: (d) => `${d} को बन्द मूल्य`,
   light: {
     question: "आज किन्न ठीक दिन हो?",

@@ -1,12 +1,13 @@
 "use client";
 
-import { GraduationCap, House, Languages, LineChart, List, type LucideIcon, ShieldQuestion } from "lucide-react";
+import { GraduationCap, House, Languages, LineChart, List, type LucideIcon, ShieldQuestion, Star } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { useLang, useLocalePath, useMessages } from "@/components/locale";
 import { ModeToggle } from "@/components/mode";
 import { ThemeToggle } from "@/components/theme";
+import { AlertDot, useAlertCount } from "@/components/watchlist";
 import { switchLocalePath } from "@/lib/i18n/config";
 import { common } from "@/lib/i18n/messages/common";
 import { simple } from "@/lib/i18n/messages/simple";
@@ -18,6 +19,7 @@ export const NAV: { href: string; key: Exclude<TabKey, "aria">; icon: LucideIcon
   { href: "/stocks", key: "stocks", icon: List, phone: true },
   { href: "/check", key: "check", icon: ShieldQuestion, phone: true },
   { href: "/learn", key: "learn", icon: GraduationCap, phone: true },
+  { href: "/watchlist", key: "list", icon: Star, phone: true },
   { href: "/track-record", key: "record", icon: LineChart, phone: false },
 ];
 
@@ -68,12 +70,13 @@ function Logo() {
   );
 }
 
-export function SiteHeader({ status }: { status: React.ReactNode }) {
+export function SiteHeader({ status, buyNow }: { status: React.ReactNode; buyNow: string[] }) {
   const fullPath = usePathname();
   const path = fullPath.replace(/^\/ne(?=\/|$)/, "") || "/";
   const t = useMessages(common);
   const tabs = useMessages(simple).tabs;
   const lp = useLocalePath();
+  const alerts = useAlertCount(buyNow);
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-md supports-backdrop-filter:bg-background/65">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:gap-8 sm:px-6">
@@ -90,12 +93,14 @@ export function SiteHeader({ status }: { status: React.ReactNode }) {
                 href={lp(n.href)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 whitespace-nowrap transition-colors",
+                  "relative flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-2 whitespace-nowrap transition-colors lg:px-3",
                   active ? "bg-primary/10 font-medium text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                  !n.phone && "hidden xl:flex",
                 )}
               >
                 <n.icon className="hidden size-4 lg:block" />
                 {tabs[n.key]}
+                {n.href === "/watchlist" && <AlertDot n={alerts} className="absolute -top-1 -right-1" />}
               </Link>
             );
           })}
