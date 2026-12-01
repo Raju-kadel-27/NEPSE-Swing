@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowRight, BellRing, Plus, Search, Star, X } from "lucide-react";
+import { ArrowRight, BellRing, Plus, Star, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useLang } from "@/components/locale";
 import { ChangeText } from "@/components/score";
 import { useHydrated } from "@/components/stored";
+import { SymbolInput } from "@/components/symbol-input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSeen, useWatchlist } from "@/components/watchlist";
 import { num } from "@/lib/format";
@@ -30,38 +31,30 @@ function AddForm({ rows, onAdd, full }: { rows: WatchRow[]; onAdd: (s: string) =
   const t = watch[lang];
   const [value, setValue] = useState("");
   const [error, setError] = useState("");
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const s = value.trim().toUpperCase();
+  const add = (raw: string) => {
+    const s = raw.trim().toUpperCase();
     if (!s) return;
     if (!rows.some((r) => r.symbol === s)) return setError(t.form.unknown(s));
     onAdd(s);
     setValue("");
     setError("");
   };
+  const submit = (e: React.FormEvent) => { e.preventDefault(); add(value); };
   return (
     <form onSubmit={submit} className="space-y-1.5">
       <div className="flex gap-2">
         <label htmlFor="watch-symbol" className="sr-only">{t.form.label}</label>
-        <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            id="watch-symbol"
-            list="watch-symbols"
-            autoComplete="off"
-            autoCapitalize="characters"
-            value={value}
-            onChange={(e) => { setValue(e.target.value); setError(""); }}
-            placeholder={t.form.placeholder}
-            disabled={full}
-            aria-invalid={!!error}
-            aria-describedby={error ? "watch-error" : undefined}
-            className="h-11 w-full rounded-xl border border-input bg-background pr-3 pl-9 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
-          />
-          <datalist id="watch-symbols">
-            {rows.map((r) => <option key={r.symbol} value={r.symbol}>{r.name}</option>)}
-          </datalist>
-        </div>
+        <SymbolInput
+          id="watch-symbol"
+          options={rows}
+          value={value}
+          onValueChange={(v) => { setValue(v); setError(""); }}
+          onPick={add}
+          placeholder={t.form.placeholder}
+          disabled={full}
+          invalid={!!error}
+          describedBy={error ? "watch-error" : undefined}
+        />
         <button type="submit" disabled={full} className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-transform active:scale-[0.97] disabled:opacity-50">
           <Plus className="size-4" /> {t.form.submit}
         </button>
