@@ -3,11 +3,13 @@
 import { ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { ExternalLinks } from "@/components/external-links";
+import { useLang, useLocalePath } from "@/components/locale";
 import { Sparkline } from "@/components/sparkline";
 import { ChangeText, SignalBadge, toneOf } from "@/components/score";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { num } from "@/lib/format";
 import { type Horizon, stockHref } from "@/lib/horizon";
+import { picks as picksMsg } from "@/lib/i18n/messages/picks";
 import type { Pick } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -15,29 +17,32 @@ const scoreText = { success: "text-success", warning: "text-warning", destructiv
 
 export function PicksTable({ picks, horizon, sparks, weak }: { picks: Pick[]; horizon: Horizon; sparks?: Record<string, number[]>; weak?: Set<string> }) {
   const router = useRouter();
+  const lang = useLang();
+  const lp = useLocalePath();
+  const t = picksMsg[lang].table;
   return (
     <div className="overflow-hidden rounded-2xl border bg-card">
       <Table>
         <TableHeader className="bg-muted/50">
           <TableRow>
-            <TableHead className="pl-4">Stock</TableHead>
-            <TableHead className="text-right">Price</TableHead>
-            {sparks && <TableHead className="hidden w-28 md:table-cell">60 days</TableHead>}
-            <TableHead>What to do</TableHead>
-            <TableHead className="hidden text-right xl:table-cell">EPS</TableHead>
-            <TableHead className="hidden text-right xl:table-cell">P/E</TableHead>
-            <TableHead className="hidden text-right lg:table-cell">Yield</TableHead>
-            <TableHead className="hidden text-right md:table-cell">Buy at</TableHead>
-            <TableHead className="hidden text-right lg:table-cell">Sell if below</TableHead>
-            <TableHead className="hidden text-right lg:table-cell">Take profit</TableHead>
-            <TableHead className="hidden text-right sm:table-cell">Net Rs/share</TableHead>
-            <TableHead className="text-right">Score</TableHead>
+            <TableHead className="pl-4">{t.stock}</TableHead>
+            <TableHead className="text-right">{t.price}</TableHead>
+            {sparks && <TableHead className="hidden w-28 md:table-cell">{t.days60}</TableHead>}
+            <TableHead>{t.whatToDo}</TableHead>
+            <TableHead className="hidden text-right xl:table-cell">{t.eps}</TableHead>
+            <TableHead className="hidden text-right xl:table-cell">{t.pe}</TableHead>
+            <TableHead className="hidden text-right lg:table-cell">{t.yield}</TableHead>
+            <TableHead className="hidden text-right md:table-cell">{t.buyAt}</TableHead>
+            <TableHead className="hidden text-right lg:table-cell">{t.sellBelow}</TableHead>
+            <TableHead className="hidden text-right lg:table-cell">{t.takeProfit}</TableHead>
+            <TableHead className="hidden text-right sm:table-cell">{t.netRs}</TableHead>
+            <TableHead className="text-right">{t.score}</TableHead>
             <TableHead className="w-8 pr-4" />
           </TableRow>
         </TableHeader>
         <TableBody>
           {picks.map((p) => (
-            <TableRow key={p.symbol} className="group cursor-pointer" onClick={() => router.push(stockHref(p.symbol, horizon))}>
+            <TableRow key={p.symbol} className="group cursor-pointer" onClick={() => router.push(lp(stockHref(p.symbol, horizon)))}>
               <TableCell className="pl-4">
                 <div className="font-semibold">{p.symbol}</div>
                 <div className="max-w-48 truncate text-xs text-muted-foreground">{p.sector}</div>
@@ -53,8 +58,8 @@ export function PicksTable({ picks, horizon, sparks, weak }: { picks: Pick[]; ho
                 </TableCell>
               )}
               <TableCell>
-                <SignalBadge signal={p.signal} weak={weak?.has(p.symbol)} />
-                {p.signal === "wait" && <div className="mt-1 text-xs text-warning tabular-nums">{p.aboveZonePct}% above buy price</div>}
+                <SignalBadge signal={p.signal} weak={weak?.has(p.symbol)} lang={lang} />
+                {p.signal === "wait" && <div className="mt-1 text-xs text-warning tabular-nums">{t.abovePrice(p.aboveZonePct)}</div>}
               </TableCell>
               <TableCell className="hidden text-right tabular-nums xl:table-cell">{num(p.metrics.eps)}</TableCell>
               <TableCell className="hidden text-right tabular-nums xl:table-cell">{num(p.metrics.pe)}</TableCell>

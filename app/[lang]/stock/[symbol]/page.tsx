@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { GLOSSARY, InfoTip } from "@/components/info-tip";
+import { InfoTip } from "@/components/info-tip";
 import { type ChartPoint, PriceChart } from "@/components/price-chart";
-import { ChangeText, PART_LABEL, ScoreMeter, ScoreRing, SignalBadge } from "@/components/score";
+import { ChangeText, ScoreMeter, ScoreRing, SignalBadge } from "@/components/score";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -23,6 +23,13 @@ import { PositionCalculator } from "@/components/position-calculator";
 import { getMeta, getPicks, getStock } from "@/lib/data";
 import { DEFAULT_HORIZON, horizonQuery, parseHorizon, stockHref } from "@/lib/horizon";
 import { npr, num, pctFrom } from "@/lib/format";
+import { type Locale, localePath } from "@/lib/i18n/config";
+import { tr } from "@/lib/i18n/dynamic";
+import { common } from "@/lib/i18n/messages/common";
+import { shared } from "@/lib/i18n/messages/shared";
+import { stock as stockMsg } from "@/lib/i18n/messages/stock";
+import { pageMeta } from "@/lib/i18n/meta";
+import { getLang } from "@/lib/i18n/server";
 import { sma } from "@/lib/indicators";
 import { shortDay } from "@/lib/market";
 import { isBuyableToday } from "@/lib/scoring";
@@ -35,29 +42,30 @@ export async function generateStaticParams() {
   return (await getMeta()).symbols.map((symbol) => ({ symbol }));
 }
 
-export async function generateMetadata(props: PageProps<"/stock/[symbol]">): Promise<Metadata> {
-  const symbol = (await props.params).symbol.toUpperCase();
+export async function generateMetadata(props: PageProps<"/[lang]/stock/[symbol]">): Promise<Metadata> {
+  const [symbol, lang] = await Promise.all([props.params.then((p) => p.symbol.toUpperCase()), getLang()]);
   const pick = (await getPicks(DEFAULT_HORIZON)).find((p) => p.symbol === symbol);
   if (!pick) return { title: symbol };
-  const { title, description } = stockShare(pick, DEFAULT_HORIZON);
+  const { title, description } = stockShare(pick, DEFAULT_HORIZON, lang);
   // Canonical drops ?h= so every holding period counts as one page for search.
-  return { title, description, alternates: { canonical: stockHref(symbol) }, openGraph: { title: `${symbol}: ${pick.name}`, description, url: stockHref(symbol) } };
+  return pageMeta(lang, stockHref(symbol), { title, description, ogTitle: `${symbol}: ${pick.name}` });
 }
 
 // The one-sentence answer to "should I buy this today?"
-function headline(p: Pick, weak: boolean): string {
-  const range = `Rs ${num(p.entryLow, 0)}–${num(p.entryHigh, 0)}`;
+function headline(p: Pick, weak: boolean, lang: Locale): string {
+  const t = stockMsg[lang].headline;
+  const range = `${common[lang].rs} ${num(p.entryLow, 0)}–${num(p.entryHigh, 0)}`;
   switch (p.signal) {
     case "ready":
     case "breakout":
-      if (weak) return `At its buy price, but past signals on ${p.symbol} lost money. Small position at most, ${range}`;
-      return isBuyableToday(p) ? `At a good buying price: ${range}` : `Price is right, but the score is only fair. Small position at most, ${range}`;
+      if (weak) return t.weak(p.symbol, range);
+      return isBuyableToday(p) ? t.good(range) : t.fair(range);
     case "wait":
-      return `Wait. Buy only at Rs ${num(p.entryHigh, 0)} or lower`;
+      return t.wait(num(p.entryHigh, 0));
     case "not_yet":
-      return "Don't buy yet. The price is still falling";
+      return t.notYet;
     default:
-      return "Avoid for now";
+      return t.avoid;
   }
 }
 
@@ -103,7 +111,7 @@ function StockSkeleton() {
 }
 
 // params are read inside Suspense so navigation can show the skeleton instantly.
-export default function StockPage(props: PageProps<"/stock/[symbol]">) {
+export default function StockPage(props: PageProps<"/[lang]/stock/[symbol]">) {
   return (
     <Suspense fallback={<StockSkeleton />}>
       <StockView params={props.params} searchParams={props.searchParams} />
@@ -111,8 +119,11 @@ export default function StockPage(props: PageProps<"/stock/[symbol]">) {
   );
 }
 
-async function StockView({ params, searchParams }: { params: PageProps<"/stock/[symbol]">["params"]; searchParams: PageProps<"/stock/[symbol]">["searchParams"] }) {
-  const [{ symbol }, query] = await Promise.all([params, searchParams]);
+async function StockView({ params, searchParams }: { params: PageProps<"/[lang]/stock/[symbol]">["params"]; searchParams: PageProps<"/[lang]/stock/[symbol]">["searchParams"] }) {
+  const [{ symbol }, query, lang] = await Promise.all([params, searchParams, getLang()]);
+  const t = stockMsg[lang];
+  const c = common[lang];
+  const g = shared[lang].glossary;
   const horizon = parseHorizon(query.h);
   const [stock, picks] = await Promise.all([getStock(symbol.toUpperCase()), getPicks(horizon.key)]);
   const pick = picks.find((p) => p.symbol === symbol.toUpperCase());
@@ -130,8 +141,8 @@ async function StockView({ params, searchParams }: { params: PageProps<"/stock/[
 
   return (
     <div className="space-y-6">
-      <Link href={`/${horizonQuery(horizon)}`} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" /> All picks
+      <Link href={localePath(lang, `/${horizonQuery(horizon)}`)} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" /> {t.allPicks}
       </Link>
 
       <header className="flex flex-wrap items-end justify-between gap-4 rounded-3xl border bg-card p-5 sm:p-6">
@@ -144,94 +155,94 @@ async function StockView({ params, searchParams }: { params: PageProps<"/stock/[
           <ExternalLinks symbol={pick.symbol} className="mt-2" />
         </div>
         <div className="text-right">
-          <div className="text-3xl font-semibold tabular-nums">Rs {num(pick.price)}</div>
-          <ChangeText pct={pick.changePct} className="text-sm" /> <span className="text-xs text-muted-foreground">on the last trading day</span>
+          <div className="text-3xl font-semibold tabular-nums">{c.rs} {num(pick.price)}</div>
+          <ChangeText pct={pick.changePct} className="text-sm" /> <span className="text-xs text-muted-foreground">{t.lastDay}</span>
         </div>
       </header>
 
       <div className="rounded-2xl border bg-card px-4 py-3">
-        <HorizonPicker current={horizon} basePath={stockHref(pick.symbol)} className="sm:justify-between" />
+        <HorizonPicker current={horizon} basePath={stockHref(pick.symbol)} lang={lang} className="sm:justify-between" />
       </div>
 
       <Card className={cn("border-2 ring-0", isCaution(pick.signal, weak) ? DECISION_STYLE.wait : DECISION_STYLE[pick.signal])}>
         <CardContent className="space-y-5">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <SignalBadge signal={pick.signal} weak={weak} />
-              <span className="text-xs text-muted-foreground">for a {horizon.adj} hold</span>
-              <AccumulationBadge p={pick} />
-              <ResultsBadge p={pick} />
+              <SignalBadge signal={pick.signal} weak={weak} lang={lang} />
+              <span className="text-xs text-muted-foreground">{c.holdFor(c.horizonAdj[horizon.key])}</span>
+              <AccumulationBadge p={pick} lang={lang} />
+              <ResultsBadge p={pick} lang={lang} />
             </div>
-            <p className="text-xl font-semibold tracking-tight sm:text-2xl">{headline(pick, weak)}</p>
-            <p className="text-sm text-muted-foreground">{pick.note}</p>
+            <p className="text-xl font-semibold tracking-tight sm:text-2xl">{headline(pick, weak, lang)}</p>
+            <p className="text-sm text-muted-foreground">{tr(lang, pick.note)}</p>
           </div>
 
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <PlanCell label="Buy at" tip={GLOSSARY.buyAt} value={`${num(pick.entryLow, 0)}–${num(pick.entryHigh, 0)}`} />
-            <PlanCell label="Sell if below" tip={GLOSSARY.sellIfBelow} value={num(pick.stopLoss)} sub={`${pctFrom(pick.stopLoss, pick.entryHigh).toFixed(1)}% from the buy price`} className="text-destructive" />
-            <PlanCell label="Take profit" tip={GLOSSARY.takeProfit} value={num(pick.target)} sub={`+${pctFrom(pick.target, pick.entryHigh).toFixed(1)}% from the buy price`} className="text-success" />
-            <PlanCell label="Sellable from" tip={GLOSSARY.sellable} value={shortDay(pick.sellableFrom)} sub={`if bought ${shortDay(pick.buyDate)}`} />
+            <PlanCell label={t.plan.buyAt} tip={g.buyAt} value={`${num(pick.entryLow, 0)}–${num(pick.entryHigh, 0)}`} />
+            <PlanCell label={t.plan.sellIfBelow} tip={g.sellIfBelow} value={num(pick.stopLoss)} sub={t.plan.fromBuy(pctFrom(pick.stopLoss, pick.entryHigh).toFixed(1))} className="text-destructive" />
+            <PlanCell label={t.plan.takeProfit} tip={g.takeProfit} value={num(pick.target)} sub={t.plan.fromBuy(`+${pctFrom(pick.target, pick.entryHigh).toFixed(1)}`)} className="text-success" />
+            <PlanCell label={t.plan.sellableFrom} tip={g.sellable} value={shortDay(pick.sellableFrom)} sub={t.plan.ifBought(shortDay(pick.buyDate))} />
           </div>
 
-          <ZoneBar stop={pick.stopLoss} low={pick.entryLow} high={pick.entryHigh} target={pick.target} price={pick.price} />
-          <RupeeLine p={pick} className="text-sm" />
-          <TrackRecord symbol={pick.symbol} stats={bt.bySymbol[pick.symbol]} from={bt.from} className="border-t pt-4" />
+          <ZoneBar stop={pick.stopLoss} low={pick.entryLow} high={pick.entryHigh} target={pick.target} price={pick.price} lang={lang} />
+          <RupeeLine p={pick} lang={lang} className="text-sm" />
+          <TrackRecord symbol={pick.symbol} stats={bt.bySymbol[pick.symbol]} from={bt.from} lang={lang} className="border-t pt-4" />
         </CardContent>
       </Card>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader><CardTitle>Why it looks good</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t.whyGood}</CardTitle></CardHeader>
           <CardContent>
             {pick.reasons.length ? (
               <ul className="space-y-2.5 text-sm">
-                {pick.reasons.map((r) => <li key={r} className="flex gap-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" />{r}</li>)}
+                {pick.reasons.map((r) => <li key={r} className="flex gap-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" />{tr(lang, r)}</li>)}
               </ul>
-            ) : <p className="text-sm text-muted-foreground">Nothing stands out.</p>}
+            ) : <p className="text-sm text-muted-foreground">{t.nothing}</p>}
           </CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle>Things to watch</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t.watch}</CardTitle></CardHeader>
           <CardContent>
             {pick.flags.length ? (
               <ul className="space-y-2.5 text-sm">
-                {pick.flags.map((f) => <li key={f} className="flex gap-2"><AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />{f}</li>)}
+                {pick.flags.map((f) => <li key={f} className="flex gap-2"><AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />{tr(lang, f)}</li>)}
               </ul>
-            ) : <p className="text-sm text-muted-foreground">No red flags found.</p>}
+            ) : <p className="text-sm text-muted-foreground">{t.noFlags}</p>}
           </CardContent>
         </Card>
       </div>
 
       <PositionCalculator key={`${pick.symbol}-${horizon.key}`} symbol={pick.symbol} entry={pick.entryHigh} stop={pick.stopLoss} />
 
-      <OddsCard horizon={horizon} />
+      <OddsCard horizon={horizon} lang={lang} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-1.5">Quality score <InfoTip text={GLOSSARY.score} /></CardTitle>
-            <CardDescription>How good the stock is for a {horizon.adj} hold, separate from today&apos;s price</CardDescription>
+            <CardTitle className="flex items-center gap-1.5">{c.qualityScore} <InfoTip text={g.score} /></CardTitle>
+            <CardDescription>{t.qualityDesc(c.horizonAdj[horizon.key])}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="flex items-center gap-4">
-              <ScoreRing score={pick.total} size={72} />
+              <ScoreRing score={pick.total} size={72} lang={lang} />
               <p className="text-sm text-muted-foreground">
-                {pick.total >= 70 ? "Strong overall." : pick.total >= 55 ? "Decent, with some weak spots." : "Weak overall."} 70+ is strong, 55-69 is fair.
+                {pick.total >= 70 ? t.strong : pick.total >= 55 ? t.decent : t.weakOverall} {t.scale}
               </p>
             </div>
             <div className="space-y-3">
-              <ScoreMeter label={PART_LABEL.fundamental} score={pick.fundamental} tip={GLOSSARY.company} />
-              <ScoreMeter label={PART_LABEL.technical} score={pick.technical} tip={GLOSSARY.trend} />
-              <ScoreMeter label={PART_LABEL.risk} score={pick.risk} tip={GLOSSARY.safety} />
+              <ScoreMeter label={c.part.fundamental} score={pick.fundamental} tip={g.company} />
+              <ScoreMeter label={c.part.technical} score={pick.technical} tip={g.trend} />
+              <ScoreMeter label={c.part.risk} score={pick.risk} tip={g.safety} />
             </div>
           </CardContent>
         </Card>
 
         <Card className="min-w-0 lg:col-span-2">
           <CardHeader>
-            <CardTitle>Price</CardTitle>
+            <CardTitle>{t.price}</CardTitle>
             <CardDescription>
-              {chart.length >= 20 ? `Last ${Math.min(chart.length, 180)} trading days, with the stop and target` : "Price history is still being collected"}
+              {chart.length >= 20 ? t.priceDesc(Math.min(chart.length, 180)) : t.collecting}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -240,8 +251,8 @@ async function StockView({ params, searchParams }: { params: PageProps<"/stock/[
             ) : (
               <div className="flex h-64 flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-6 text-center text-sm text-muted-foreground">
                 <LineChart className="size-8 opacity-50" />
-                <p>The price chart appears once we have 20 trading days of prices ({chart.length} so far).</p>
-                <p className="text-xs">Average price over the last 120 days: Rs {num(m.avg120)} · last 180 days: Rs {num(m.avg180)}</p>
+                <p>{t.chartLater(chart.length)}</p>
+                <p className="text-xs">{t.averages(num(m.avg120), num(m.avg180))}</p>
               </div>
             )}
           </CardContent>
@@ -249,28 +260,28 @@ async function StockView({ params, searchParams }: { params: PageProps<"/stock/[
       </div>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold tracking-tight">Company details</h2>
+        <h2 className="text-lg font-semibold tracking-tight">{t.details}</h2>
         <Tabs defaultValue="numbers" className="gap-4">
           <TabsList>
-            <TabsTrigger value="numbers">Key numbers</TabsTrigger>
-            <TabsTrigger value="results">Quarterly results</TabsTrigger>
-            <TabsTrigger value="dividends">Dividends</TabsTrigger>
+            <TabsTrigger value="numbers">{t.tabs.numbers}</TabsTrigger>
+            <TabsTrigger value="results">{t.tabs.results}</TabsTrigger>
+            <TabsTrigger value="dividends">{t.tabs.dividends}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="numbers">
             <Card>
               <CardContent>
                 <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <Metric label="EPS (annualised)" value={m.eps == null ? "–" : `Rs ${num(m.eps)}`} />
-                  <Metric label="P/E (price ÷ earnings)" value={num(m.pe)} />
-                  <Metric label="1-year change (incl. bonus)" value={m.change1y == null ? "Not enough data yet" : `${m.change1y > 0 ? "+" : ""}${num(m.change1y)}%`} />
-                  <Metric label="P/B (price ÷ book value)" value={num(m.pbv, 2)} />
-                  <Metric label="Return on equity" value={m.roe == null ? "–" : `${num(m.roe)}%`} />
-                  <Metric label="Earnings growth (YoY)" value={m.epsGrowthYoY == null ? "Not enough data yet" : `${(m.epsGrowthYoY * 100).toFixed(0)}%`} />
-                  <Metric label="RSI (momentum)" value={m.rsi == null ? "Not enough data yet" : num(m.rsi)} />
-                  <Metric label={hasLongAverages ? "50-day average" : "120-day average"} value={num(hasLongAverages ? m.sma50 : m.avg120)} />
-                  <Metric label={hasLongAverages ? "200-day average" : "180-day average"} value={num(hasLongAverages ? m.sma200 : m.avg180)} />
-                  <Metric label="Traded per day" value={npr(m.avgTurnover)} />
+                  <Metric label={t.metric.eps} value={m.eps == null ? "–" : `${c.rs} ${num(m.eps)}`} />
+                  <Metric label={t.metric.pe} value={num(m.pe)} />
+                  <Metric label={t.metric.change1y} value={m.change1y == null ? t.metric.notEnough : `${m.change1y > 0 ? "+" : ""}${num(m.change1y)}%`} />
+                  <Metric label={t.metric.pbv} value={num(m.pbv, 2)} />
+                  <Metric label={t.metric.roe} value={m.roe == null ? "–" : `${num(m.roe)}%`} />
+                  <Metric label={t.metric.growth} value={m.epsGrowthYoY == null ? t.metric.notEnough : `${(m.epsGrowthYoY * 100).toFixed(0)}%`} />
+                  <Metric label={t.metric.rsi} value={m.rsi == null ? t.metric.notEnough : num(m.rsi)} />
+                  <Metric label={t.metric.avg(hasLongAverages ? 50 : 120)} value={num(hasLongAverages ? m.sma50 : m.avg120)} />
+                  <Metric label={t.metric.avg(hasLongAverages ? 200 : 180)} value={num(hasLongAverages ? m.sma200 : m.avg180)} />
+                  <Metric label={t.metric.turnover} value={npr(m.avgTurnover)} />
                 </dl>
               </CardContent>
             </Card>
@@ -278,11 +289,11 @@ async function StockView({ params, searchParams }: { params: PageProps<"/stock/[
 
           <TabsContent value="results">
             <Card>
-              <CardHeader><CardDescription>Earnings per share are annualised. New quarters are added as companies report.</CardDescription></CardHeader>
+              <CardHeader><CardDescription>{t.resultsDesc}</CardDescription></CardHeader>
               <CardContent>
                 <Table>
                   <TableHeader>
-                    <TableRow><TableHead>Quarter</TableHead><TableHead className="text-right">EPS</TableHead><TableHead className="text-right">Book value</TableHead><TableHead className="text-right">ROE</TableHead></TableRow>
+                    <TableRow><TableHead>{t.quarterCols.quarter}</TableHead><TableHead className="text-right">{t.quarterCols.eps}</TableHead><TableHead className="text-right">{t.quarterCols.book}</TableHead><TableHead className="text-right">{t.quarterCols.roe}</TableHead></TableRow>
                   </TableHeader>
                   <TableBody>
                     {[...stock.quarters].reverse().map((q) => (
@@ -301,12 +312,12 @@ async function StockView({ params, searchParams }: { params: PageProps<"/stock/[
 
           <TabsContent value="dividends">
             <Card>
-              <CardHeader><CardDescription>Only dividends from the last two fiscal years count toward the score.</CardDescription></CardHeader>
+              <CardHeader><CardDescription>{t.dividendsDesc}</CardDescription></CardHeader>
               <CardContent>
                 {stock.actions.length ? (
                   <Table>
                     <TableHeader>
-                      <TableRow><TableHead>Fiscal year</TableHead><TableHead className="text-right">Cash</TableHead><TableHead className="text-right">Bonus shares</TableHead><TableHead className="text-right">Right shares</TableHead></TableRow>
+                      <TableRow><TableHead>{t.dividendCols.year}</TableHead><TableHead className="text-right">{t.dividendCols.cash}</TableHead><TableHead className="text-right">{t.dividendCols.bonus}</TableHead><TableHead className="text-right">{t.dividendCols.right}</TableHead></TableRow>
                     </TableHeader>
                     <TableBody>
                       {[...stock.actions].reverse().map((a) => (
@@ -319,7 +330,7 @@ async function StockView({ params, searchParams }: { params: PageProps<"/stock/[
                       ))}
                     </TableBody>
                   </Table>
-                ) : <p className="text-sm text-muted-foreground">No dividend history.</p>}
+                ) : <p className="text-sm text-muted-foreground">{t.noDividends}</p>}
               </CardContent>
             </Card>
           </TabsContent>

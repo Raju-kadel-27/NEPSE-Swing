@@ -1,15 +1,14 @@
 import { Ban, CircleCheck, CircleDashed, Hourglass, Rocket, TriangleAlert } from "lucide-react";
 import { InfoTip } from "@/components/info-tip";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { isCaution, type Signal, signalLabel } from "@/lib/scoring/entry";
+import type { Locale } from "@/lib/i18n/config";
+import { common, signalText } from "@/lib/i18n/messages/common";
+import { isCaution, type Signal } from "@/lib/scoring/entry";
 import { cn } from "@/lib/utils";
 
 export type Tone = "success" | "warning" | "destructive";
 
 export const toneOf = (score: number): Tone => (score >= 70 ? "success" : score >= 55 ? "warning" : "destructive");
-
-export const verdictOf = (score: number, excluded = false) =>
-  excluded ? "Illiquid" : score >= 70 ? "Strong candidate" : score >= 55 ? "Watchlist" : "Avoid for now";
 
 const text: Record<Tone, string> = { success: "text-success", warning: "text-warning", destructive: "text-destructive" };
 const bar: Record<Tone, string> = { success: "bg-success", warning: "bg-warning", destructive: "bg-destructive" };
@@ -19,13 +18,13 @@ const soft: Record<Tone, string> = {
   destructive: "bg-destructive/10 text-destructive ring-destructive/20",
 };
 
-export function ScoreRing({ score, size = 56, className }: { score: number; size?: number; className?: string }) {
+export function ScoreRing({ score, size = 56, lang = "en", className }: { score: number; size?: number; lang?: Locale; className?: string }) {
   const stroke = size >= 72 ? 6 : 5;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const tone = toneOf(score);
   return (
-    <div className={cn("relative shrink-0", text[tone], className)} style={{ width: size, height: size }} aria-label={`Score ${score} of 100`}>
+    <div className={cn("relative shrink-0", text[tone], className)} style={{ width: size, height: size }} aria-label={common[lang].scoreAria(score)}>
       <svg width={size} height={size} className="-rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="currentColor" strokeOpacity={0.15} strokeWidth={stroke} />
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - score / 100)} />
@@ -52,15 +51,6 @@ export function ScoreMeter({ label, score, tip }: { label: string; score: number
   );
 }
 
-export function ToneBadge({ score, excluded, className }: { score: number; excluded?: boolean; className?: string }) {
-  const tone = excluded ? "destructive" : toneOf(score);
-  return (
-    <span className={cn("inline-flex h-5 items-center rounded-full px-2 text-xs font-medium ring-1 ring-inset", soft[tone], className)}>
-      {verdictOf(score, excluded)}
-    </span>
-  );
-}
-
 const SIGNAL_STYLE: Record<Signal, { cls: string; Icon: React.ElementType }> = {
   ready: { cls: "bg-success text-white dark:text-background", Icon: CircleCheck },
   breakout: { cls: "bg-primary text-primary-foreground", Icon: Rocket },
@@ -70,33 +60,31 @@ const SIGNAL_STYLE: Record<Signal, { cls: string; Icon: React.ElementType }> = {
 };
 
 // weak: this stock's own past buy signals lost money, so a buy signal is shown as a caution instead.
-export function SignalBadge({ signal, weak, className }: { signal: Signal; weak?: boolean; className?: string }) {
+export function SignalBadge({ signal, weak, lang, className }: { signal: Signal; weak?: boolean; lang: Locale; className?: string }) {
   const { cls, Icon } = isCaution(signal, weak) ? { cls: SIGNAL_STYLE.wait.cls, Icon: TriangleAlert } : SIGNAL_STYLE[signal];
   return (
     <span className={cn("inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap", cls, className)}>
       <Icon className="size-3.5" />
-      {signalLabel(signal, weak)}
+      {signalText(lang, signal, weak)}
     </span>
   );
 }
 
-// Visitor-facing names for the three sub-scores.
-export const PART_LABEL = { fundamental: "Company", technical: "Price trend", risk: "Safety" } as const;
-
-export function ScorePill({ p }: { p: { total: number; fundamental: number; technical: number; risk: number } }) {
+export function ScorePill({ p, lang }: { p: { total: number; fundamental: number; technical: number; risk: number }; lang: Locale }) {
   const tone = toneOf(p.total);
+  const t = common[lang];
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <span className={cn("inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-xs font-semibold ring-1 ring-inset", soft[tone])}>
-          Score {p.total}<span className="font-normal opacity-70">/100</span>
+          {t.score(p.total)}<span className="font-normal opacity-70">/100</span>
         </span>
       </TooltipTrigger>
       <TooltipContent className="w-56">
-        <p className="mb-1.5 font-medium">Quality score</p>
+        <p className="mb-1.5 font-medium">{t.qualityScore}</p>
         <div className="space-y-1">
           {(["fundamental", "technical", "risk"] as const).map((k) => (
-            <div key={k} className="flex justify-between gap-4"><span className="opacity-80">{PART_LABEL[k]}</span><span className="tabular-nums">{p[k]}</span></div>
+            <div key={k} className="flex justify-between gap-4"><span className="opacity-80">{t.part[k]}</span><span className="tabular-nums">{p[k]}</span></div>
           ))}
         </div>
       </TooltipContent>
