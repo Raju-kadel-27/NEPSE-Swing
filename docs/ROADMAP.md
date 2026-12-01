@@ -37,6 +37,20 @@ Update the checkboxes as work lands so any session can pick up from here.
 - [x] SEO: per-stock titles/descriptions (`lib/share.ts`), canonical URLs without `?h=`, `sitemap.xml`, `robots.txt`. Site URL in `lib/site.ts` (`NEXT_PUBLIC_SITE_URL` overrides).
 - [ ] Soft launch in 2-3 Facebook groups.
 
+## Phase 3.5: UI for beginners
+
+Goal: a non-investor understands the home page in 10 seconds. Simple must not hide the honest odds.
+
+- [ ] Home page mockup (artifact) approved before code.
+- [ ] Home answers three questions in order: is today a good day to buy (one traffic light, plain sentence), which 3-5 stocks are worth a look, and check a tip. Market strip, interbank, odds detail and hold picker move off home; home fixed at 2M.
+- [ ] Simple mode by default, Pro toggle in the header brings back the full table, scores and indicators (closes "Simplify the picks table").
+- [ ] Rupee language: ask "how much do you want to invest?" once and show gain/loss in their rupees; no breadth, R:R, score, regime or zone words in Simple mode.
+- [ ] Stock page report card: 5 yes/no checks (profit, fair price, easy to sell, market OK, our record) plus a one-line verdict; chart and calculator below.
+- [ ] Visual polish: one accent colour, one badge per card, bigger mobile text, bottom tab bar (Today, Check a tip, Learn, My list), Devanagari font, lakh number format.
+- [ ] Motion: staggered card fade-in, count-up hero number, traffic light glow, zone marker slide, view transitions; off under prefers-reduced-motion; prices never animate.
+- [ ] Trust: About page, how we make money, data sources, "last updated" time on every page, first-visit 3-screen welcome.
+- [ ] Hallway test with 5 non-investors before Phase 4.
+
 ## Phase 4: retention
 
 - [ ] Watchlist and alerts ("tell me when X enters its buy range").
