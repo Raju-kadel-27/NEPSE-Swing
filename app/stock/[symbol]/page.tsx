@@ -16,10 +16,11 @@ import { RupeeLine } from "@/components/picks/pick-card";
 import { ExternalLinks } from "@/components/external-links";
 import { AccumulationBadge, ResultsBadge } from "@/components/results-badges";
 import { TrackRecord } from "@/components/track-record";
-import { backtestFor } from "@/lib/backtest/results";
+import { backtestFor, weakHistory } from "@/lib/backtest/results";
 import { HorizonPicker } from "@/components/horizon-picker";
+import { OddsCard } from "@/components/odds-card";
 import { getMeta, getPicks, getStock } from "@/lib/data";
-import { horizonQuery, parseHorizon } from "@/lib/horizon";
+import { horizonQuery, parseHorizon, stockHref } from "@/lib/horizon";
 import { npr, num, pctFrom } from "@/lib/format";
 import { sma } from "@/lib/indicators";
 import { shortDay } from "@/lib/market";
@@ -37,12 +38,13 @@ export async function generateMetadata(props: PageProps<"/stock/[symbol]">): Pro
 }
 
 // The one-sentence answer to "should I buy this today?"
-function headline(p: Pick): string {
+function headline(p: Pick, weak: boolean): string {
   const range = `Rs ${num(p.entryLow, 0)}–${num(p.entryHigh, 0)}`;
   switch (p.signal) {
     case "ready":
     case "breakout":
-      return isBuyableToday(p) ? `Buy between ${range}` : `Price is right, but the score is only fair. Small position at most, ${range}`;
+      if (weak) return `At its buy price, but past signals on ${p.symbol} lost money. Small position at most, ${range}`;
+      return isBuyableToday(p) ? `At a good buying price: ${range}` : `Price is right, but the score is only fair. Small position at most, ${range}`;
     case "wait":
       return `Wait. Buy only at Rs ${num(p.entryHigh, 0)} or lower`;
     case "not_yet":
@@ -116,6 +118,7 @@ async function StockView({ params, searchParams }: { params: PageProps<"/stock/[
     .slice(-180);
   const m = pick.metrics;
   const bt = backtestFor(horizon.key);
+  const weak = weakHistory(bt.bySymbol[pick.symbol]);
   const hasLongAverages = m.sma50 !== null && m.sma200 !== null;
 
   return (
@@ -140,19 +143,19 @@ async function StockView({ params, searchParams }: { params: PageProps<"/stock/[
       </header>
 
       <div className="rounded-2xl border bg-card px-4 py-3">
-        <HorizonPicker current={horizon} basePath={`/stock/${pick.symbol}`} className="sm:justify-between" />
+        <HorizonPicker current={horizon} basePath={stockHref(pick.symbol)} className="sm:justify-between" />
       </div>
 
-      <Card className={cn("border-2 ring-0", DECISION_STYLE[pick.signal])}>
+      <Card className={cn("border-2 ring-0", weak && (pick.signal === "ready" || pick.signal === "breakout") ? DECISION_STYLE.wait : DECISION_STYLE[pick.signal])}>
         <CardContent className="space-y-5">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <SignalBadge signal={pick.signal} />
+              <SignalBadge signal={pick.signal} weak={weak} />
               <span className="text-xs text-muted-foreground">for a {horizon.adj} hold</span>
               <AccumulationBadge p={pick} />
               <ResultsBadge p={pick} />
             </div>
-            <p className="text-xl font-semibold tracking-tight sm:text-2xl">{headline(pick)}</p>
+            <p className="text-xl font-semibold tracking-tight sm:text-2xl">{headline(pick, weak)}</p>
             <p className="text-sm text-muted-foreground">{pick.note}</p>
           </div>
 
@@ -191,6 +194,8 @@ async function StockView({ params, searchParams }: { params: PageProps<"/stock/[
           </CardContent>
         </Card>
       </div>
+
+      <OddsCard horizon={horizon} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card>

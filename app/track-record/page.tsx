@@ -9,10 +9,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { backtestFor } from "@/lib/backtest/results";
+import type { Stats } from "@/lib/backtest";
+import { backtestFor, oddsFor } from "@/lib/backtest/results";
 import { getTrackRecord } from "@/lib/data";
 import { longDate, num, signedPct } from "@/lib/format";
-import { type Horizon, horizonQuery, parseHorizon } from "@/lib/horizon";
+import { type Horizon, parseHorizon, stockHref } from "@/lib/horizon";
 import { PREFERRED_MAX_PRICE } from "@/lib/scoring";
 import { type GradedPick, type MoveSummary, type Status, summarizeMoves, summarizeTrack, type TrackSummary } from "@/lib/track";
 import { cn } from "@/lib/utils";
@@ -54,7 +55,7 @@ async function TrackView({ searchParams }: { searchParams: PageProps<"/track-rec
       <PageHeader
         icon={History}
         eyebrow="Live results, not a backtest"
-        title={<>How our &ldquo;Buy today&rdquo; picks actually did</>}
+        title={<>How our &ldquo;At buy price&rdquo; picks actually did</>}
         aside={<>
           <HorizonPicker current={horizon} basePath="/track-record" className="sm:flex-col sm:items-start sm:gap-2.5 [&>nav]:w-full" />
           <p className="text-xs text-muted-foreground">{since ? `Tracking since ${longDate(since)}.` : "Tracking starts with the first saved pick."}</p>
@@ -74,11 +75,7 @@ async function TrackView({ searchParams }: { searchParams: PageProps<"/track-rec
       </PageHeader>
 
       {!since ? (
-        <Alert>
-          <Info />
-          <AlertTitle>No saved picks yet</AlertTitle>
-          <AlertDescription>The track record starts with the first daily update that saves picks to the database.</AlertDescription>
-        </Alert>
+        <BacktestView horizon={horizon} />
       ) : (
         <Tabs defaultValue="results" className="gap-6">
           <TabsList className="h-auto! w-full sm:w-fit">
@@ -91,7 +88,7 @@ async function TrackView({ searchParams }: { searchParams: PageProps<"/track-rec
                 <Info />
                 <AlertTitle>Too early to judge</AlertTitle>
                 <AlertDescription>
-                  {summarizeTrack(picks).closed === 1 ? "Only 1 trade has" : `Only ${summarizeTrack(picks).closed} trades have`} finished
+                  {summarizeTrack(picks).closed === 0 ? "No trades have" : summarizeTrack(picks).closed === 1 ? "Only 1 trade has" : `Only ${summarizeTrack(picks).closed} trades have`} finished
                   so far for {horizon.adj} holds. Wait for at least {MIN_CLOSED} before trusting
                   the averages; a few lucky or unlucky trades swing them a lot. The backtest expects about {signedPct(bt.avgNetPct, 1)} per trade
                   with {Math.round(bt.winRate * 100)}% winners.
@@ -100,7 +97,7 @@ async function TrackView({ searchParams }: { searchParams: PageProps<"/track-rec
             )}
             <div className="grid gap-6 lg:grid-cols-2">
               <SummaryBlock title={`Headline picks (under Rs ${PREFERRED_MAX_PRICE})`} s={summarizeTrack(cheap)} />
-              <SummaryBlock title="All Buy today picks" s={summarizeTrack(picks)} />
+              <SummaryBlock title="All At buy price picks" s={summarizeTrack(picks)} />
             </div>
             <p className="text-xs text-muted-foreground">
               &ldquo;Typical stock&rdquo; is the median NEPSE stock&apos;s price change over the same days as each finished trade, before costs, so you
@@ -108,6 +105,7 @@ async function TrackView({ searchParams }: { searchParams: PageProps<"/track-rec
               –{backtestFor(horizon.key).to.slice(0, 4)}, same rules): {signedPct(bt.avgNetPct, 1)} per trade, {Math.round(bt.winRate * 100)}% winners.
             </p>
             <PicksLog picks={picks} horizon={horizon} />
+            {summarizeTrack(picks).closed < MIN_CLOSED && <BacktestView horizon={horizon} live />}
           </TabsContent>
           <TabsContent value="moves" className="space-y-6">
             <MovesView picks={picks} cheap={cheap} horizon={horizon} />
@@ -171,7 +169,7 @@ function PicksLog({ picks, horizon }: { picks: GradedPick[]; horizon: Horizon })
               <TableRow key={`${p.symbol}-${p.asOf}`}>
                 <TableCell className="pl-4 whitespace-nowrap tabular-nums">{longDate(p.asOf)}</TableCell>
                 <TableCell>
-                  <Link href={`/stock/${p.symbol}${horizonQuery(horizon)}`} className="font-semibold hover:underline">{p.symbol}</Link>
+                  <Link href={stockHref(p.symbol, horizon)} className="font-semibold hover:underline">{p.symbol}</Link>
                   <div className="max-w-40 truncate text-xs text-muted-foreground">{p.price >= PREFERRED_MAX_PRICE ? `Rs ${num(p.price, 0)} · not a headline pick` : p.sector}</div>
                 </TableCell>
                 <TableCell className="hidden text-right tabular-nums md:table-cell">{num(p.entryLow, 0)}–{num(p.entryHigh, 0)}</TableCell>
@@ -217,7 +215,7 @@ function MovesView({ picks, cheap, horizon }: { picks: GradedPick[]; cheap: Grad
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
           <MoveBlock title={`Headline picks (under Rs ${PREFERRED_MAX_PRICE})`} s={summarizeMoves(cheap)} />
-          <MoveBlock title="All Buy today picks" s={all} />
+          <MoveBlock title="All At buy price picks" s={all} />
         </div>
       )}
       <MovesLog picks={picks} horizon={horizon} />
@@ -295,7 +293,7 @@ function MovesLog({ picks, horizon }: { picks: GradedPick[]; horizon: Horizon })
                 <TableRow key={`${p.symbol}-${p.asOf}`}>
                   <TableCell className="pl-4 whitespace-nowrap tabular-nums">{longDate(p.asOf)}</TableCell>
                   <TableCell>
-                    <Link href={`/stock/${p.symbol}${horizonQuery(horizon)}`} className="font-semibold hover:underline">{p.symbol}</Link>
+                    <Link href={stockHref(p.symbol, horizon)} className="font-semibold hover:underline">{p.symbol}</Link>
                     <div className="text-xs text-muted-foreground">{m.days} trading day{m.days === 1 ? "" : "s"}</div>
                   </TableCell>
                   <TableCell className="hidden text-right tabular-nums sm:table-cell">
@@ -327,6 +325,82 @@ function MovesLog({ picks, horizon }: { picks: GradedPick[]; horizon: Horizon })
         &ldquo;By the plan&rdquo; is the strict result from the Trade results tab. A pick can be stopped out and still be up today: the plan sold it
         to limit the loss, so its money was not in the later rise. Prices are adjusted for any bonus or right shares since the pick.
       </p>
+    </section>
+  );
+}
+
+// Until live results are meaningful: the same rules replayed on past prices, clearly labelled, with every year so bad years show.
+function BacktestView({ horizon, live }: { horizon: Horizon; live?: boolean }) {
+  const bt = backtestFor(horizon.key);
+  const s = oddsFor(horizon.key);
+  const years = Object.entries(bt.byYear).filter(([, y]) => y.n > 0).sort(([a], [b]) => b.localeCompare(a));
+  const tiles = [
+    { label: "Trades", value: s.n.toLocaleString("en-IN"), sub: `${bt.from.slice(0, 4)}–${bt.to.slice(0, 4)}, all NEPSE stocks` },
+    { label: "Winners", value: `${Math.round(s.winRate * 100)}%`, sub: "after fees and tax" },
+    { label: "Typical trade", value: pct(s.medianNetPct), sub: "half of trades did worse", cls: tone(s.medianNetPct) },
+    { label: "Avg per trade", value: pct(s.avgNetPct), sub: s.avgNetPct > 0 && s.avgNetPct > s.medianNetPct ? "a few big winners lift it" : "after fees and tax", cls: tone(s.avgNetPct) },
+    { label: "Hit the stop", value: `${Math.round(s.stopRate * 100)}%`, sub: `${Math.round(s.targetRate * 100)}% hit the target` },
+    { label: "Worst losing run", value: num(s.worstLosingStreak, 0), sub: "losing trades in a row" },
+  ];
+  return (
+    <div className="space-y-6">
+      <Alert>
+        <Info />
+        <AlertTitle>{live ? "Until enough live trades finish, here is the backtest" : "No live picks yet, so here is the backtest"}</AlertTitle>
+        <AlertDescription>
+          These numbers come from replaying today&apos;s rules on past prices, not from real published picks. Real results usually come out
+          a little worse. {live ? `This section goes away once ${MIN_CLOSED} live trades have finished.` : "Live results replace this as soon as picks are saved each day."}
+        </AlertDescription>
+      </Alert>
+      <section className="space-y-3">
+        <h2 className="font-semibold">Backtest: {horizon.adj} holds</h2>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {tiles.map((t) => (
+            <Card key={t.label} size="sm">
+              <CardContent>
+                <p className="text-xs text-muted-foreground">{t.label}</p>
+                <p className={cn("mt-1 text-xl font-semibold tabular-nums", t.cls)}>{t.value}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">{t.sub}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </section>
+      <YearTable years={years} />
+    </div>
+  );
+}
+
+function YearTable({ years }: { years: [string, Stats][] }) {
+  return (
+    <section className="space-y-3">
+      <h2 className="font-semibold">Year by year</h2>
+      <p className="text-sm text-muted-foreground">Some years lose money even with the same rules. That is normal, and why position size matters.</p>
+      <div className="overflow-x-auto rounded-xl ring-1 ring-foreground/10">
+        <Table>
+          <TableHeader className="bg-muted/50">
+            <TableRow>
+              <TableHead className="pl-4">Year</TableHead>
+              <TableHead className="text-right">Trades</TableHead>
+              <TableHead className="text-right">Winners</TableHead>
+              <TableHead className="text-right">Typical</TableHead>
+              <TableHead className="pr-4 text-right">Average</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {years.map(([y, st]) => (
+              <TableRow key={y}>
+                <TableCell className="pl-4 tabular-nums">{y}</TableCell>
+                <TableCell className="text-right tabular-nums">{num(st.n, 0)}</TableCell>
+                <TableCell className="text-right tabular-nums">{Math.round(st.winRate * 100)}%</TableCell>
+                <TableCell className={cn("text-right tabular-nums", tone(st.medianNetPct))}>{pct(st.medianNetPct)}</TableCell>
+                <TableCell className={cn("pr-4 text-right font-medium tabular-nums", tone(st.avgNetPct))}>{pct(st.avgNetPct)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+      <p className="text-xs text-muted-foreground">A missing year means the rules made no buys that year, because the market was falling or money was tight.</p>
     </section>
   );
 }

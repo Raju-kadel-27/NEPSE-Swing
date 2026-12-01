@@ -74,10 +74,10 @@ const SECTIONS = [
     items: [
       "Support is the nearest level under the price: the 20-day average or 20-day low, the 50-day average, or the 120/180-day averages while history is short",
       "Buy zone: from the support up to one average daily range (ATR) above it. It does not move with today's price",
-      "Ready to buy: score 60+ and the last close is inside the zone, with no sharp run-up in the last few days",
+      "At buy price: score 60+ and the last close is inside the zone or within 1% under it, with no sharp run-up in the last few days",
       "Breakout: closed at a new high on at least 1.3x normal volume. The zone sits just above the old high",
-      "Wait for pullback: a good stock trading above its zone. Set a limit order at the top of the zone",
-      "Not yet: price is below every support. Wait until it closes back above the nearest average",
+      "Wait for a dip: a good stock trading above its zone. Set a limit order at the top of the zone",
+      "Still falling: price is below every support. Wait until it closes back above the nearest average",
       `Tight money: while banks lend to each other at ${TIGHT_RATE}% or more (NRB weighted average interbank rate, 30-day average), no stock is a buy`,
     ],
   },

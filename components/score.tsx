@@ -1,4 +1,4 @@
-import { Ban, CircleCheck, CircleDashed, Hourglass, Rocket } from "lucide-react";
+import { Ban, CircleCheck, CircleDashed, Hourglass, Rocket, TriangleAlert } from "lucide-react";
 import { InfoTip } from "@/components/info-tip";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { SIGNAL_LABEL, type Signal } from "@/lib/scoring/entry";
@@ -69,12 +69,14 @@ const SIGNAL_STYLE: Record<Signal, { cls: string; Icon: React.ElementType }> = {
   avoid: { cls: "bg-destructive/10 text-destructive ring-1 ring-inset ring-destructive/20", Icon: Ban },
 };
 
-export function SignalBadge({ signal, className }: { signal: Signal; className?: string }) {
-  const { cls, Icon } = SIGNAL_STYLE[signal];
+// weak: this stock's own past buy signals lost money, so a buy signal is shown as a caution instead.
+export function SignalBadge({ signal, weak, className }: { signal: Signal; weak?: boolean; className?: string }) {
+  const caution = weak && (signal === "ready" || signal === "breakout");
+  const { cls, Icon } = caution ? { cls: SIGNAL_STYLE.wait.cls, Icon: TriangleAlert } : SIGNAL_STYLE[signal];
   return (
-    <span className={cn("inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-xs font-semibold", cls, className)}>
+    <span className={cn("inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap", cls, className)}>
       <Icon className="size-3.5" />
-      {SIGNAL_LABEL[signal]}
+      {caution ? "Buy price, poor record" : SIGNAL_LABEL[signal]}
     </span>
   );
 }

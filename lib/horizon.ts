@@ -42,3 +42,6 @@ export const daysToExit = (h: Horizon) => h.days - SELLABLE_AFTER_TRADING_DAYS;
 
 // Query string that keeps the chosen horizon on links; empty for the default.
 export const horizonQuery = (h: Horizon) => (h.key === DEFAULT_HORIZON ? "" : `?h=${h.key}`);
+
+// Stock page link; symbols can contain "/" (debentures like GBILD86/87), so encode them.
+export const stockHref = (symbol: string, h?: Horizon) => `/stock/${encodeURIComponent(symbol)}${h ? horizonQuery(h) : ""}`;

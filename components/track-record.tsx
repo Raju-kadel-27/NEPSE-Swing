@@ -1,15 +1,13 @@
 import { History } from "lucide-react";
 import type { Stats } from "@/lib/backtest";
+import { MIN_SYMBOL_TRADES } from "@/lib/backtest/results";
 import { cn } from "@/lib/utils";
-
-// Fewer past trades than this says nothing about a single stock.
-const MIN_TRADES = 5;
 
 const pct = (x: number) => `${x >= 0 ? "+" : ""}${x.toFixed(1)}%`;
 
 // How this stock's past buy signals turned out in the backtest.
 export function TrackRecord({ symbol, stats, from, className }: { symbol: string; stats?: Stats; from: string; className?: string }) {
-  if (!stats || stats.n < MIN_TRADES) {
+  if (!stats || stats.n < MIN_SYMBOL_TRADES) {
     return (
       <p className={cn("flex items-center gap-2 text-xs text-muted-foreground", className)}>
         <History className="size-3.5 shrink-0" /> Too few past signals on {symbol} to judge its track record.

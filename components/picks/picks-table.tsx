@@ -7,13 +7,13 @@ import { Sparkline } from "@/components/sparkline";
 import { ChangeText, SignalBadge, toneOf } from "@/components/score";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { num } from "@/lib/format";
-import { type Horizon, horizonQuery } from "@/lib/horizon";
+import { type Horizon, stockHref } from "@/lib/horizon";
 import type { Pick } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const scoreText = { success: "text-success", warning: "text-warning", destructive: "text-destructive" };
 
-export function PicksTable({ picks, horizon, sparks }: { picks: Pick[]; horizon: Horizon; sparks?: Record<string, number[]> }) {
+export function PicksTable({ picks, horizon, sparks, weak }: { picks: Pick[]; horizon: Horizon; sparks?: Record<string, number[]>; weak?: Set<string> }) {
   const router = useRouter();
   return (
     <div className="overflow-hidden rounded-2xl border bg-card">
@@ -37,7 +37,7 @@ export function PicksTable({ picks, horizon, sparks }: { picks: Pick[]; horizon:
         </TableHeader>
         <TableBody>
           {picks.map((p) => (
-            <TableRow key={p.symbol} className="group cursor-pointer" onClick={() => router.push(`/stock/${p.symbol}${horizonQuery(horizon)}`)}>
+            <TableRow key={p.symbol} className="group cursor-pointer" onClick={() => router.push(stockHref(p.symbol, horizon))}>
               <TableCell className="pl-4">
                 <div className="font-semibold">{p.symbol}</div>
                 <div className="max-w-48 truncate text-xs text-muted-foreground">{p.sector}</div>
@@ -53,7 +53,7 @@ export function PicksTable({ picks, horizon, sparks }: { picks: Pick[]; horizon:
                 </TableCell>
               )}
               <TableCell>
-                <SignalBadge signal={p.signal} />
+                <SignalBadge signal={p.signal} weak={weak?.has(p.symbol)} />
                 {p.signal === "wait" && <div className="mt-1 text-xs text-warning tabular-nums">{p.aboveZonePct}% above buy price</div>}
               </TableCell>
               <TableCell className="hidden text-right tabular-nums xl:table-cell">{num(p.metrics.eps)}</TableCell>

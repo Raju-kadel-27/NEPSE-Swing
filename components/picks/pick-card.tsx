@@ -7,7 +7,7 @@ import { Sparkline } from "@/components/sparkline";
 import { ZoneBar } from "@/components/zone-bar";
 import { num, pctFrom } from "@/lib/format";
 import { shortDay } from "@/lib/market";
-import { type Horizon, horizonQuery } from "@/lib/horizon";
+import { type Horizon, stockHref } from "@/lib/horizon";
 import type { Pick } from "@/lib/types";
 
 function PlanCell({ label, tip, value, sub, tone }: { label: string; tip: string; value: string; sub?: string; tone?: "bad" | "good" }) {
@@ -52,10 +52,10 @@ export function RupeeLine({ p, className }: { p: Pick; className?: string }) {
   );
 }
 
-export function PickCard({ p, horizon, spark }: { p: Pick; horizon: Horizon; spark?: number[] }) {
+export function PickCard({ p, horizon, spark, weak }: { p: Pick; horizon: Horizon; spark?: number[]; weak?: boolean }) {
   const inZone = p.price >= p.entryLow && p.price <= p.entryHigh;
   return (
-    <Link href={`/stock/${p.symbol}${horizonQuery(horizon)}`}
+    <Link href={stockHref(p.symbol, horizon)}
       className="group flex flex-col rounded-2xl border bg-card p-4 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -76,7 +76,7 @@ export function PickCard({ p, horizon, spark }: { p: Pick; horizon: Horizon; spa
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
-        <SignalBadge signal={p.signal} />
+        <SignalBadge signal={p.signal} weak={weak} />
         <ScorePill p={p} />
         {p.signal === "wait" && <span className="text-xs font-medium text-warning tabular-nums">{p.aboveZonePct}% above buy range</span>}
         {p.results.inSeason && p.results.status !== "reported" && <ResultsBadge p={p} />}

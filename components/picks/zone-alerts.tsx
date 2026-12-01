@@ -2,7 +2,7 @@ import { BellRing, CalendarClock, Crosshair, Flame } from "lucide-react";
 import Link from "next/link";
 import { GLOSSARY, InfoTip } from "@/components/info-tip";
 import { num } from "@/lib/format";
-import { type Horizon, horizonQuery } from "@/lib/horizon";
+import { type Horizon, stockHref } from "@/lib/horizon";
 import { shortDay } from "@/lib/market";
 import { NEAR_ZONE_PCT } from "@/lib/scoring";
 import type { Pick } from "@/lib/types";
@@ -27,7 +27,7 @@ function Group({ icon: Icon, tone, title, tip, picks, horizon, sub }: {
       <ul className="-mx-2 flex-1">
         {picks.slice(0, MAX_ROWS).map((p) => (
           <li key={p.symbol}>
-            <Link href={`/stock/${p.symbol}${horizonQuery(horizon)}`}
+            <Link href={stockHref(p.symbol, horizon)}
               className="flex items-center justify-between gap-3 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-muted">
               <span className="font-semibold">{p.symbol}</span>
               <span className="truncate text-xs text-muted-foreground tabular-nums">{sub(p)}</span>

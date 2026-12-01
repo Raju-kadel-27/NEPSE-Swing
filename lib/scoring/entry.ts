@@ -161,9 +161,9 @@ function rawPlan({ candles, snap, atr, total, excluded, spiked, days = 63, targe
 }
 
 export const SIGNAL_LABEL: Record<Signal, string> = {
-  ready: "Ready to buy",
+  ready: "At buy price",
   breakout: "Breakout",
-  wait: "Wait for pullback",
-  not_yet: "Not yet",
+  wait: "Wait for a dip",
+  not_yet: "Still falling",
   avoid: "Avoid",
 };
