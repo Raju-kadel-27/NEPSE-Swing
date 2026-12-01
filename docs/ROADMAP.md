@@ -33,8 +33,8 @@ Update the checkboxes as work lands so any session can pick up from here.
 ## Phase 3: reach
 
 - [ ] Nepali language (Nepali/English toggle).
-- [ ] Open Graph share images per stock for Facebook.
-- [ ] SEO: per-stock titles/descriptions, sitemap.
+- [x] Open Graph share images per stock for Facebook (`app/stock/[symbol]/opengraph-image.tsx`: price, signal, buy range, stop, target for the 2M hold) plus a site card.
+- [x] SEO: per-stock titles/descriptions (`lib/share.ts`), canonical URLs without `?h=`, `sitemap.xml`, `robots.txt`. Site URL in `lib/site.ts` (`NEXT_PUBLIC_SITE_URL` overrides).
 - [ ] Soft launch in 2-3 Facebook groups.
 
 ## Phase 4: retention
