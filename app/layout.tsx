@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Info } from "lucide-react";
+import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeProvider } from "@/components/theme";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -51,8 +52,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">{children}</main>
             <footer className="border-t">
               <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:justify-between sm:px-6">
-                <p>Not investment advice. Scores rank evidence; they do not predict prices. Always use a stop-loss.</p>
-                <p>Data: ShareSansar, Merolagani</p>
+                <p>
+                  Not investment advice. Most trades in our own backtest did not hit their target; only invest money you can afford to lose.{" "}
+                  <Link href="/risks" className="font-medium text-foreground underline-offset-4 hover:underline">Read the risks</Link>
+                </p>
+                <p className="shrink-0">Data: ShareSansar, Merolagani</p>
               </div>
             </footer>
           </TooltipProvider>

@@ -1,0 +1,54 @@
+# NEPSE Swing roadmap
+
+Goal: protect beginner investors who follow Facebook/Instagram tips. Show them the truth about a stock and the market before they buy. Position: "check before you buy", not "a better tip page".
+
+Update the checkboxes as work lands so any session can pick up from here.
+
+## Facts that shape the product
+
+- Backtest 2016-2026 (`lib/backtest/results/`, strategy `buy_now_regime`): 3M holds average +3.2% per trade but the median trade loses 1.6%, 47% winners, worst losing streak 84. 1W and 15D lose money on average.
+- Audience is on phones, reads Facebook in Nepali, and knows the official NEPSE index number.
+- Our "Market index" is an equal-weight average of tracked stocks, not the official NEPSE index.
+
+## Phase 1: trust and mobile
+
+- [x] Reword away from tips: "Buy today"/"Ready to buy" became "At buy price" (not "In buy range": ready includes closes up to 1% under the zone); hero says "Not tips".
+- [x] Honesty block (`components/odds-card.tsx`) on home and stock pages: win rate, median and average trade, stop-loss rate for the selected hold period, from the backtest.
+- [x] Red dot on hold periods that lost money on average (from backtest data, not hardcoded); default stays 2M.
+- [x] Mixed signals ("Buy price, poor record" badge, `weakHistory`): when a stock's own past signals lost money, downgrade the badge instead of showing "Ready to buy" next to a warning.
+- [x] Phone layout: card view by default under 768px.
+- [ ] Simplify the picks table (fewer columns, e.g. drop EPS/P/E/Yield by default).
+- [x] Performance page: backtest tiles + year-by-year table until live picks exist.
+- [x] `/risks` page (odds, beginner rules, signs a tip is a trap, data caveats), linked from footer and odds card.
+- [ ] Official NEPSE index alongside our equal-weight index (needs a data source; scraper does not collect it yet).
+- [x] Stock page chart renders on phones (earlier blank was a screenshot timing issue).
+
+## Phase 2: beginner value
+
+- [ ] "Check a tip" box: type a stock you saw on Facebook, get a plain verdict (circuit hits, volume spike/operator signs, liquidity, results, our history for it).
+- [ ] Plain-language "Market health today" card with a traffic light.
+- [ ] "How much should I put in?" position size calculator (risk ~2% of capital using the stop-loss).
+- [ ] Learn section: one-minute cards on T+3, stop-loss, circuits, why tips fail, right-share dilution, operator pumps.
+
+## Phase 3: reach
+
+- [ ] Nepali language (Nepali/English toggle).
+- [ ] Open Graph share images per stock for Facebook.
+- [ ] SEO: per-stock titles/descriptions, sitemap.
+- [ ] Soft launch in 2-3 Facebook groups.
+
+## Phase 4: retention
+
+- [ ] Watchlist and alerts ("tell me when X enters its buy range").
+- [ ] Weekly "what happened to last month's tips" post.
+
+## Before public launch
+
+- [ ] Legal: check with a Nepali securities lawyer whether publishing buy signals needs a SEBON investment-advisor licence.
+- [ ] Data rights: backfill source has no licence; check ShareSansar/Merolagani terms for a public, ad-supported site.
+- [ ] Run the daily scrape on production 4-8 weeks so the live track record has data.
+- [ ] Analytics, privacy page, contact page, scraper-failure monitoring.
+
+## Later: ads
+
+- AdSense once traffic exists. Keep ads away from the buy/stop/target boxes. Never accept tip-group, "guaranteed return" or paid-signal ads.

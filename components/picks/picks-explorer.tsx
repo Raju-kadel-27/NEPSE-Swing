@@ -1,7 +1,7 @@
 "use client";
 
 import { Hourglass, LayoutGrid, List, Search, SearchX, ShoppingCart, TableProperties } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -13,23 +13,33 @@ import { PickCard } from "./pick-card";
 import { PicksTable } from "./picks-table";
 
 type Bucket = "buy" | "wait" | "all";
+type View = "cards" | "table";
+
+// Phones get cards (the table needs ~900px); the server renders the table and phones swap after hydration, below the fold.
+const WIDE = "(min-width: 768px)";
+const subscribeWide = (cb: () => void) => {
+  const mq = window.matchMedia(WIDE);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
+const useWide = () => useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => true);
 type SortKey = "total" | "nearest" | "rupees" | "upside" | "pe" | "symbol";
 // Minimum net profit per share (after fees and tax) if the target is reached.
 const MIN_GAINS = [0, 10, 20, 30, 50] as const;
 
 const isWaiting = (p: Pick) => p.signal === "wait" || ((p.signal === "ready" || p.signal === "breakout") && !isBuyableToday(p));
 
-const TABS: Record<Bucket, { label: string; icon: React.ElementType; hint: string; filter: (p: Pick) => boolean; sort: SortKey; view: "cards" | "table" }> = {
+const TABS: Record<Bucket, { label: string; icon: React.ElementType; hint: string; filter: (p: Pick) => boolean; sort: SortKey }> = {
   buy: {
-    label: "Buy today", icon: ShoppingCart, filter: isBuyableToday, sort: "total", view: "table",
-    hint: "Good stocks trading inside their buy range right now. Place a limit order inside the range.",
+    label: "At buy price", icon: ShoppingCart, filter: isBuyableToday, sort: "total",
+    hint: "Good stocks trading in or just under their buy range right now. Open one to see why, and what to watch, before placing a limit order inside the range.",
   },
   wait: {
-    label: "Wait for a dip", icon: Hourglass, filter: isWaiting, sort: "nearest", view: "table",
+    label: "Wait for a dip", icon: Hourglass, filter: isWaiting, sort: "nearest",
     hint: "Good stocks that are a bit expensive today. Set a limit order at the top of the buy range and let the price come to you.",
   },
   all: {
-    label: "All stocks", icon: TableProperties, filter: () => true, sort: "total", view: "table",
+    label: "All stocks", icon: TableProperties, filter: () => true, sort: "total",
     hint: "Every stock we track, including ones to avoid. Click any row for the full analysis.",
   },
 };
@@ -46,14 +56,17 @@ const SORTS: Record<SortKey, { label: string; fn: (a: Pick, b: Pick) => number }
 type PriceBand = "preferred" | "any";
 const inBand = (p: Pick, band: PriceBand) => band === "any" || isPreferredPrice(p);
 
-export function PicksExplorer({ picks, horizon, sparks }: { picks: Pick[]; horizon: Horizon; sparks: Record<string, number[]> }) {
+export function PicksExplorer({ picks, horizon, sparks, weak }: { picks: Pick[]; horizon: Horizon; sparks: Record<string, number[]>; weak: string[] }) {
   const [bucket, setBucket] = useState<Bucket>("buy");
   const [query, setQuery] = useState("");
   const [sector, setSector] = useState("all");
   const [minGain, setMinGain] = useState("0");
   const [priceBand, setPriceBand] = useState<PriceBand>("preferred");
   const [sort, setSort] = useState<SortKey>(TABS.buy.sort);
-  const [view, setView] = useState<"cards" | "table">(TABS.buy.view);
+  const [chosenView, setView] = useState<View | null>(null);
+  const wide = useWide();
+  const view: View = chosenView ?? (wide ? "table" : "cards");
+  const weakSet = useMemo(() => new Set(weak), [weak]);
 
   const sectors = useMemo(() => [...new Set(picks.map((p) => p.sector))].sort(), [picks]);
   const counts = useMemo(
@@ -75,7 +88,6 @@ export function PicksExplorer({ picks, horizon, sparks }: { picks: Pick[]; horiz
   const switchTab = (b: Bucket) => {
     setBucket(b);
     setSort(TABS[b].sort);
-    setView(TABS[b].view);
   };
 
   return (
@@ -128,7 +140,7 @@ export function PicksExplorer({ picks, horizon, sparks }: { picks: Pick[]; horiz
               {Object.entries(SORTS).map(([k, s]) => <SelectItem key={k} value={k}>Sort: {s.label}</SelectItem>)}
             </SelectContent>
           </Select>
-          <ToggleGroup type="single" variant="outline" value={view} onValueChange={(v) => v && setView(v as "cards" | "table")} aria-label="View" className="ml-auto shrink-0">
+          <ToggleGroup type="single" variant="outline" value={view} onValueChange={(v) => v && setView(v as View)} aria-label="View" className="ml-auto shrink-0">
             <ToggleGroupItem value="cards" aria-label="Card view"><LayoutGrid className="size-4" /></ToggleGroupItem>
             <ToggleGroupItem value="table" aria-label="Table view"><List className="size-4" /></ToggleGroupItem>
           </ToggleGroup>
@@ -142,10 +154,10 @@ export function PicksExplorer({ picks, horizon, sparks }: { picks: Pick[]; horiz
         </div>
       ) : view === "cards" ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {shown.map((p) => <PickCard key={p.symbol} p={p} horizon={horizon} spark={sparks[p.symbol]} />)}
+          {shown.map((p) => <PickCard key={p.symbol} p={p} horizon={horizon} spark={sparks[p.symbol]} weak={weakSet.has(p.symbol)} />)}
         </div>
       ) : (
-        <PicksTable picks={shown} horizon={horizon} sparks={sparks} />
+        <PicksTable picks={shown} horizon={horizon} sparks={sparks} weak={weakSet} />
       )}
     </div>
   );

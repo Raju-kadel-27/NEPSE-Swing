@@ -1,21 +1,23 @@
-import { CalendarDays, ChevronDown, CircleDollarSign, Crosshair, Landmark, Lightbulb, ListChecks, ShieldCheck, Target, TrendingDown, TriangleAlert } from "lucide-react";
+import { CalendarDays, ChevronDown, CircleDollarSign, Crosshair, Landmark, Lightbulb, ListChecks, ShieldCheck, Target, TrendingDown } from "lucide-react";
 import { Suspense } from "react";
 import { HorizonPicker } from "@/components/horizon-picker";
 import { MarketStrip } from "@/components/market-strip";
+import { OddsCard } from "@/components/odds-card";
 import { PicksExplorer } from "@/components/picks/picks-explorer";
 import { ZoneAlerts } from "@/components/picks/zone-alerts";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
+import { backtestFor, weakHistory } from "@/lib/backtest/results";
 import { getMarketOverview, getMeta, getPicks, getSparklines, getZoneChanges } from "@/lib/data";
 import { longDate } from "@/lib/format";
-import { daysToExit, type Horizon, parseHorizon } from "@/lib/horizon";
+import { type Horizon, parseHorizon } from "@/lib/horizon";
 import { shortDay, tradeWindow } from "@/lib/market";
 import { isBuyableToday, isPreferredPrice, PREFERRED_MAX_PRICE } from "@/lib/scoring";
 import { BEAR_MIN_SCORE } from "@/lib/scoring/entry";
 import { TIGHT_RATE } from "@/lib/scoring/money";
 
 const steps = (h: Horizon) => [
-  { icon: ListChecks, title: "Pick a stock", text: "Start with Buy today: good stocks trading at a sensible price right now." },
+  { icon: ListChecks, title: "Pick a stock", text: "Start with At buy price: good stocks trading at a sensible price right now. Read why, and what to watch, before you buy." },
   { icon: CircleDollarSign, title: "Buy inside the range", text: "Place a limit order in the Buy at range. Never chase above the top number." },
   { icon: ShieldCheck, title: "Set your exits", text: `Sell if it closes below the stop. Take profit near the target within ${h.label}.` },
 ];
@@ -50,7 +52,8 @@ async function HomeView({ searchParams }: { searchParams: PageProps<"/">["search
   const market = overview.last;
   const buyToday = picks.filter((p) => isBuyableToday(p) && isPreferredPrice(p)).length;
   const { buyDate } = tradeWindow(ds.asOf);
-  const exitDays = daysToExit(horizon);
+  const bySymbol = backtestFor(horizon.key).bySymbol;
+  const weak = picks.filter((p) => weakHistory(bySymbol[p.symbol])).map((p) => p.symbol);
 
   return (
     <div className="space-y-8">
@@ -65,11 +68,11 @@ async function HomeView({ searchParams }: { searchParams: PageProps<"/">["search
             </p>
             <h1 className="max-w-2xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl lg:text-[2.6rem] lg:leading-[1.1]">
               {buyToday > 0
-                ? <><span className="bg-gradient-to-r from-primary to-success bg-clip-text text-transparent tabular-nums">{buyToday}</span> stocks under Rs {PREFERRED_MAX_PRICE} worth buying for {horizon.label}</>
-                : <>No stocks at a good buying price for {horizon.label}</>}
+                ? <><span className="bg-gradient-to-r from-primary to-success bg-clip-text text-transparent tabular-nums">{buyToday}</span> {buyToday === 1 ? "stock" : "stocks"} under Rs {PREFERRED_MAX_PRICE} at their buy price for a {horizon.adj} hold</>
+                : <>No stocks at a good buying price for a {horizon.adj} hold</>}
             </h1>
             <p className="max-w-xl text-sm text-muted-foreground sm:text-base">
-              Where to buy, where to stop out and where to take profit, for every NEPSE stock, adjusted to how long you hold.
+              Not tips. Check any NEPSE stock against its real numbers: where to buy, where to cut a loss, where to take profit, and how often trades like it actually made money.
             </p>
             <ul className="flex flex-wrap gap-2 text-xs font-medium">
               {[
@@ -85,12 +88,16 @@ async function HomeView({ searchParams }: { searchParams: PageProps<"/">["search
           </div>
           <div className="space-y-2.5 rounded-2xl border bg-background/80 p-4 shadow-sm backdrop-blur lg:w-[22rem]">
             <HorizonPicker current={horizon} className="sm:flex-col sm:items-start sm:gap-2.5 [&>nav]:w-full" />
-            <p className="text-xs text-muted-foreground">Buy ranges, stops and targets update for the period you pick.</p>
+            <p className="text-xs text-muted-foreground">
+              Buy ranges, stops and targets update for the period you pick. <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full bg-destructive" /> lost money on average</span>
+            </p>
           </div>
         </div>
       </section>
 
       <MarketStrip {...overview} checked={picks.length} />
+
+      <OddsCard horizon={horizon} />
 
       {overview.money?.tight && (
         <Alert className="border-destructive/40 bg-destructive/5">
@@ -110,17 +117,6 @@ async function HomeView({ searchParams }: { searchParams: PageProps<"/">["search
           <AlertDescription>
             Only {Math.round(market.breadth * 100)}% of stocks are above their 50-day average and the market index is below its own. Most buys lose
             money in this phase, so only stocks scoring {BEAR_MIN_SCORE}+ are shown as buys. Keep positions small, or wait for the market to turn.
-          </AlertDescription>
-        </Alert>
-      )}
-
-      {exitDays <= 7 && (
-        <Alert className="border-warning/40 bg-warning/5">
-          <TriangleAlert className="text-warning" />
-          <AlertTitle>Short holds are riskier in NEPSE</AlertTitle>
-          <AlertDescription>
-            Shares can only be sold 3 trading days after you buy, so a {horizon.adj} trade leaves just {exitDays} trading day{exitDays === 1 ? "" : "s"} to
-            exit. These picks lean on price momentum, and targets are smaller. Use small positions.
           </AlertDescription>
         </Alert>
       )}
@@ -148,7 +144,7 @@ async function HomeView({ searchParams }: { searchParams: PageProps<"/">["search
             </ol>
           </details>
         </div>
-        <PicksExplorer key={horizon.key} picks={picks} horizon={horizon} sparks={sparks} />
+        <PicksExplorer key={horizon.key} picks={picks} horizon={horizon} sparks={sparks} weak={weak} />
       </section>
     </div>
   );

@@ -18,3 +18,17 @@ export type BacktestSummary = {
 const RESULTS = { "1w": r1w, "15d": r15d, "30d": r30d, "45d": r45d, "2m": r2m, "3m": r3m } as unknown as Record<HorizonKey, BacktestSummary>;
 
 export const backtestFor = (h: HorizonKey): BacktestSummary => RESULTS[h];
+
+// Strategy the live "At buy price" picks follow; its stats are the honest odds shown to visitors.
+export const PICKS_STRATEGY: Strategy = "buy_now_regime";
+
+export const oddsFor = (h: HorizonKey): Stats => RESULTS[h].strategies[PICKS_STRATEGY];
+
+// True when following the picks for this hold period lost money on average in the backtest.
+export const losesOnAverage = (h: HorizonKey) => oddsFor(h).avgNetPct <= 0;
+
+// Fewer past trades than this says nothing about a single stock.
+export const MIN_SYMBOL_TRADES = 5;
+
+// A stock whose own past signals lost money on average; its buy signal is shown with a warning.
+export const weakHistory = (stats?: Stats) => !!stats && stats.n >= MIN_SYMBOL_TRADES && stats.avgNetPct < 0;
