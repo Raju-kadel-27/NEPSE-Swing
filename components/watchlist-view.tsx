@@ -89,7 +89,7 @@ function Row({ r, fresh, index, onRemove }: { r: WatchRow; fresh: boolean; index
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-lg font-semibold">{r.symbol}</span>
-            {fresh && <span className="rounded-full bg-success px-2 py-0.5 text-[11px] font-bold text-white uppercase">{t.newTag}</span>}
+            {fresh && <span className="rounded-full bg-success px-2 py-0.5 text-xs font-bold text-white uppercase">{t.newTag}</span>}
             <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", TONE[r.status])}>{t.status[r.status]}</span>
           </div>
           <p className="truncate text-sm text-muted-foreground">{r.name}</p>

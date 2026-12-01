@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CalendarDays, ChevronDown, CircleDollarSign, Crosshair, Landmark, Lightbulb, ListChecks, Megaphone, ShieldCheck, Target, TrendingDown } from "lucide-react";
+import { ArrowDown, CalendarDays, ChevronDown, CircleDollarSign, CircleHelp, Crosshair, Landmark, Lightbulb, ListChecks, Megaphone, ShieldCheck, Target, TrendingDown } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { HorizonPicker } from "@/components/horizon-picker";
@@ -10,6 +10,7 @@ import { PicksExplorer } from "@/components/picks/picks-explorer";
 import { ZoneAlerts } from "@/components/picks/zone-alerts";
 import { TipCheckForm } from "@/components/tip-check-form";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { backtestFor, weakHistory } from "@/lib/backtest/results";
 import { getMarketOverview, getMeta, getPicks, getSparklines, getZoneChanges } from "@/lib/data";
@@ -71,6 +72,7 @@ async function StocksView({ searchParams }: { searchParams: PageProps<"/[lang]/s
   const t = home[lang];
   const adj = common[lang].horizonAdj[horizon.key];
   const market = overview.last;
+  const buyAnyPrice = picks.filter(isBuyableToday).length;
   const buyToday = picks.filter((p) => isBuyableToday(p) && isPreferredPrice(p)).length;
   const { buyDate } = tradeWindow(ds.asOf);
   const bt = backtestFor(horizon.key);
@@ -92,9 +94,16 @@ async function StocksView({ searchParams }: { searchParams: PageProps<"/[lang]/s
             </p>
             <h1 className="max-w-2xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl lg:text-[2.6rem] lg:leading-[1.1]">
               {buyToday > 0
-                ? <>{t.hero(buyToday, PREFERRED_MAX_PRICE, adj).pre}<span className="bg-gradient-to-r from-primary to-success bg-clip-text text-transparent tabular-nums">{buyToday}</span>{t.hero(buyToday, PREFERRED_MAX_PRICE, adj).post}</>
-                : <>{t.heroNone(adj)}</>}
+                ? <>{t.hero(buyToday).pre}<span className="bg-gradient-to-r from-primary to-success bg-clip-text text-transparent tabular-nums">{buyToday}</span>{t.hero(buyToday).post}</>
+                : <>{t.heroNone}</>}
             </h1>
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+              <span className="font-medium text-foreground">{t.heroScope(adj, PREFERRED_MAX_PRICE)}</span>
+              {buyAnyPrice > buyToday && <span className="tabular-nums">· {t.heroAll(buyAnyPrice)}</span>}
+              <Link href={`${localePath(lang, "/methodology")}#price-filter`} className="inline-flex items-center gap-1 font-medium text-primary underline-offset-4 hover:underline">
+                <CircleHelp className="size-3.5" /> {t.heroWhy(PREFERRED_MAX_PRICE)}
+              </Link>
+            </p>
             <p className="max-w-xl text-sm text-muted-foreground sm:text-base">
               {t.intro}
             </p>
@@ -109,10 +118,13 @@ async function StocksView({ searchParams }: { searchParams: PageProps<"/[lang]/s
                 </li>
               ))}
             </ul>
+            <a href="#picks" className={buttonVariants({ size: "lg", className: "h-11 w-full gap-2 px-5 text-base sm:w-auto" })}>
+              {buyToday > 0 ? t.heroCta(buyToday) : t.heroCtaNone} <ArrowDown className="size-4" />
+            </a>
           </div>
           <div className="space-y-2.5 rounded-2xl border bg-background/80 p-4 shadow-sm backdrop-blur lg:w-[22rem]">
             <HorizonPicker current={horizon} basePath="/stocks" lang={lang} className="sm:flex-col sm:items-start sm:gap-2.5 [&>nav]:w-full" />
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {t.pickerNote} <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full bg-destructive" /> {common[lang].horizonPicker.lost}</span>
             </p>
           </div>
@@ -126,7 +138,7 @@ async function StocksView({ searchParams }: { searchParams: PageProps<"/[lang]/s
           <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight"><Megaphone className="size-4 text-primary" /> {t.tip.title}</h2>
           <p className="text-sm text-muted-foreground">{t.tip.text}</p>
           <TipCheckForm options={tipOptions} lang={lang} className="mt-auto" />
-          <p className="text-xs text-muted-foreground">{t.tip.newHere} <Link href={localePath(lang, "/learn")} className="font-medium text-primary underline-offset-4 hover:underline">{t.tip.lessons}</Link></p>
+          <p className="text-sm text-muted-foreground">{t.tip.newHere} <Link href={localePath(lang, "/learn")} className="font-medium text-primary underline-offset-4 hover:underline">{t.tip.lessons}</Link></p>
         </section>
       </div>
 
@@ -152,7 +164,7 @@ async function StocksView({ searchParams }: { searchParams: PageProps<"/[lang]/s
 
       <ZoneAlerts entered={zone.entered} near={zone.near} picks={picks} horizon={horizon} lang={lang} />
 
-      <section className="space-y-4">
+      <section id="picks" className="scroll-mt-24 space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2 className="text-lg font-semibold tracking-tight">{t.picks}</h2>
           <details className="group w-full rounded-xl border bg-card text-sm open:pb-1 sm:w-auto sm:min-w-80">
@@ -166,7 +178,7 @@ async function StocksView({ searchParams }: { searchParams: PageProps<"/[lang]/s
                   <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><st.icon className="size-3.5" /></span>
                   <div>
                     <p className="font-medium">{i + 1}. {st.title}</p>
-                    <p className="text-xs text-muted-foreground">{st.text}</p>
+                    <p className="text-sm text-muted-foreground">{st.text}</p>
                   </div>
                 </li>
               ))}

@@ -150,7 +150,7 @@ async function Result({ pick, lang }: { pick: Pick; lang: Locale }) {
         <Link href={localePath(lang, "/learn#pumps")} className="font-medium text-primary underline-offset-4 hover:underline">{t.pumpsLink}</Link>
         <Link href={localePath(lang, "/risks")} className="font-medium text-primary underline-offset-4 hover:underline">{common[lang].readRisks}</Link>
       </p>
-      <p className="text-xs text-muted-foreground">{t.disclaimer}</p>
+      <p className="text-sm text-muted-foreground">{t.disclaimer}</p>
     </div>
   );
 }

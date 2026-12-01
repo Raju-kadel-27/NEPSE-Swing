@@ -25,12 +25,12 @@ export function ZoneBar({ stop, low, high, target, price, compact, caption = tru
         />
       </div>
       {!caption ? null : compact ? (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           <span className={cn("mr-1 inline-block size-2 rounded-full align-middle", inZone ? "bg-success" : "bg-foreground")} />
           {t.today(num(price))}{inZone ? t.inside : price > high ? t.above : t.below}
         </p>
       ) : (
-        <div className="flex justify-between text-[11px] tabular-nums text-muted-foreground">
+        <div className="flex flex-wrap justify-between gap-x-3 text-xs tabular-nums text-muted-foreground">
           <span className="text-destructive">{t.stop(num(stop))}</span>
           <span className="font-medium text-success">{t.buy(`${num(low, 0)}–${num(high, 0)}`)}</span>
           <span className="text-success">{t.target(num(target))}</span>

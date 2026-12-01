@@ -33,7 +33,7 @@ export function MarketHealthCard({ health, horizonAdj, lang, className }: { heal
         <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
         <p className="text-sm">{advice}</p>
         {pastAvgPct != null && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {t.past(horizonAdj)}{" "}
             <span className={cn("font-semibold tabular-nums", pastAvgPct > 0 ? "text-success" : "text-destructive")}>{signedPct(pastAvgPct, 1)}</span> {t.afterCosts}
           </p>
