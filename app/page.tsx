@@ -1,10 +1,13 @@
-import { CalendarDays, ChevronDown, CircleDollarSign, Crosshair, Landmark, Lightbulb, ListChecks, ShieldCheck, Target, TrendingDown } from "lucide-react";
+import { CalendarDays, ChevronDown, CircleDollarSign, Crosshair, Landmark, Lightbulb, ListChecks, Megaphone, ShieldCheck, Target, TrendingDown } from "lucide-react";
+import Link from "next/link";
 import { Suspense } from "react";
 import { HorizonPicker } from "@/components/horizon-picker";
+import { MarketHealthCard } from "@/components/market-health-card";
 import { MarketStrip } from "@/components/market-strip";
 import { OddsCard } from "@/components/odds-card";
 import { PicksExplorer } from "@/components/picks/picks-explorer";
 import { ZoneAlerts } from "@/components/picks/zone-alerts";
+import { TipCheckForm } from "@/components/tip-check-form";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { backtestFor, weakHistory } from "@/lib/backtest/results";
@@ -12,6 +15,7 @@ import { getMarketOverview, getMeta, getPicks, getSparklines, getZoneChanges } f
 import { longDate } from "@/lib/format";
 import { type Horizon, parseHorizon } from "@/lib/horizon";
 import { shortDay, tradeWindow } from "@/lib/market";
+import { marketHealth } from "@/lib/market-health";
 import { isBuyableToday, isPreferredPrice, PREFERRED_MAX_PRICE } from "@/lib/scoring";
 import { BEAR_MIN_SCORE } from "@/lib/scoring/entry";
 import { TIGHT_RATE } from "@/lib/scoring/money";
@@ -52,7 +56,10 @@ async function HomeView({ searchParams }: { searchParams: PageProps<"/">["search
   const market = overview.last;
   const buyToday = picks.filter((p) => isBuyableToday(p) && isPreferredPrice(p)).length;
   const { buyDate } = tradeWindow(ds.asOf);
-  const bySymbol = backtestFor(horizon.key).bySymbol;
+  const bt = backtestFor(horizon.key);
+  const bySymbol = bt.bySymbol;
+  const health = marketHealth({ market, money: overview.money, up: overview.up, down: overview.down, byRegime: bt.byRegime, byMoney: bt.byMoney });
+  const tipOptions = picks.map((p) => ({ symbol: p.symbol, name: p.name })).sort((a, b) => a.symbol.localeCompare(b.symbol));
   const weak = picks.filter((p) => weakHistory(bySymbol[p.symbol])).map((p) => p.symbol);
 
   return (
@@ -94,6 +101,17 @@ async function HomeView({ searchParams }: { searchParams: PageProps<"/">["search
           </div>
         </div>
       </section>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <MarketHealthCard health={health} horizonAdj={horizon.adj} />
+        <section aria-label="Check a tip" className="flex flex-col gap-3 rounded-2xl border bg-card p-4 sm:p-5">
+          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Check a tip</p>
+          <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight"><Megaphone className="size-4 text-primary" /> Saw a stock tipped on Facebook?</h2>
+          <p className="text-sm text-muted-foreground">Type it here. We look for pump signs, check you could sell it, and show its results and our track record on it.</p>
+          <TipCheckForm options={tipOptions} className="mt-auto" />
+          <p className="text-xs text-muted-foreground">New to shares? <Link href="/learn" className="font-medium text-primary underline-offset-4 hover:underline">One-minute lessons</Link></p>
+        </section>
+      </div>
 
       <MarketStrip {...overview} checked={picks.length} />
 

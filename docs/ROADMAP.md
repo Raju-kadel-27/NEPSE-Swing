@@ -25,10 +25,10 @@ Update the checkboxes as work lands so any session can pick up from here.
 
 ## Phase 2: beginner value
 
-- [ ] "Check a tip" box: type a stock you saw on Facebook, get a plain verdict (circuit hits, volume spike/operator signs, liquidity, results, our history for it).
-- [ ] Plain-language "Market health today" card with a traffic light.
-- [ ] "How much should I put in?" position size calculator (risk ~2% of capital using the stop-loss).
-- [ ] Learn section: one-minute cards on T+3, stop-loss, circuits, why tips fail, right-share dilution, operator pumps.
+- [x] "Check a tip" (`/check`, `lib/tip-check.ts`, box on home): verdict from circuit hits, volume spike + run-up (pump), liquidity, results, our history, today's price, pending rights. A low score ("avoid") is only a caution so "High risk" means a real problem.
+- [x] "Market health today" traffic light (`lib/market-health.ts`) on home: red for tight money or falling market, green for rising, amber otherwise, with the backtest average for that state.
+- [x] "How much should I put in?" calculator on stock pages (`lib/position-size.ts`): 1/2/3% risk to the stop including fees, capped at 10% of capital per stock (matches `/risks`); capital remembered in localStorage.
+- [x] `/learn`: one-minute cards on T+3, stop-loss, circuits, why tips fail, right shares, operator pumps; in the nav with "Check a tip".
 
 ## Phase 3: reach
 

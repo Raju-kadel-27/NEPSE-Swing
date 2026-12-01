@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, LineChart, ListChecks, type LucideIcon } from "lucide-react";
+import { BookOpen, GraduationCap, LineChart, ListChecks, type LucideIcon, ShieldQuestion } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ThemeToggle } from "@/components/theme";
@@ -8,7 +8,9 @@ import { cn } from "@/lib/utils";
 
 const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/", label: "Today's Picks", icon: ListChecks },
+  { href: "/check", label: "Check a tip", icon: ShieldQuestion },
   { href: "/track-record", label: "Performance", icon: LineChart },
+  { href: "/learn", label: "Learn", icon: GraduationCap },
   { href: "/methodology", label: "How it works", icon: BookOpen },
 ];
 
