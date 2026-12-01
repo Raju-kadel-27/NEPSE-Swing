@@ -17,7 +17,7 @@ Update the checkboxes as work lands so any session can pick up from here.
 - [x] Red dot on hold periods that lost money on average (from backtest data, not hardcoded); default stays 2M.
 - [x] Mixed signals ("Buy price, poor record" badge, `weakHistory`): when a stock's own past signals lost money, downgrade the badge instead of showing "Ready to buy" next to a warning.
 - [x] Phone layout: card view by default under 768px.
-- [ ] Simplify the picks table (fewer columns, e.g. drop EPS/P/E/Yield by default).
+- [x] Simplify the picks table: done by the Phase 3.5 Simple/Pro switch (table only in Pro on wide screens).
 - [x] Performance page: backtest tiles + year-by-year table until live picks exist.
 - [x] `/risks` page (odds, beginner rules, signs a tip is a trap, data caveats), linked from footer and odds card.
 - [ ] Official NEPSE index alongside our equal-weight index (needs a data source; scraper does not collect it yet).
@@ -46,14 +46,16 @@ Goal: a non-investor understands the home page in 10 seconds. Simple must not hi
 - [x] Simple mode by default, Pro switch in the header (`components/mode.tsx`, localStorage): Pro gets the table on wide screens, score/R:R on cards and expert stock sections open. Closes "Simplify the picks table".
 - [x] Rupee language: "How much do you want to put in?" (`components/amount.tsx`) drives after-fee gain/loss on every card (`rupeeOutcome`); plain reasons (`plainReasons`) with no P/E, ROE or score words.
 - [x] Stock page report card (`lib/report-card.ts`): 5 yes/no checks plus a verdict; never "good" unless the price check passes. Why/watch, odds, score and detail tabs fold under "More details" in Simple mode.
-- [x] Visual polish: phone bottom tab bar (Today, All stocks, Check a tip, Learn), header nav on desktop only, Nepali grouping (1,00,000), bigger touch targets. "My list" tab waits for the Phase 4 watchlist.
+- [x] Visual polish: phone bottom tab bar (Today, All stocks, Check a tip, Learn), header nav on desktop only, Nepali grouping (1,00,000), bigger touch targets. "My list" tab added in Phase 4.
 - [x] Motion: rising cards with stagger, traffic light glow, price marker slide, route crossfade via React `<ViewTransition>`; all off under prefers-reduced-motion; prices never animate.
 - [x] Trust: `/about` (who we are, how we make money, data sources), "Prices from ... close" on every page, footer links, first-visit 3-screen welcome (`components/welcome.tsx`). About copy needs the owner's review.
 - [ ] Hallway test with 5 non-investors before Phase 4.
 
 ## Phase 4: retention
 
-- [ ] Watchlist and alerts ("tell me when X enters its buy range").
+- [x] Watchlist (`lib/watchlist.ts`, `components/watchlist.tsx`, `/watchlist`): star on stock pages, "My list" tab, no sign-up (stays in the browser, up to 30 stocks). Plain status per stock (good price, almost there, wait, falling, careful, not now).
+- [x] In-app alerts: a number on the My list tab for watched stocks newly at a good price; "New" tag on the list for that trading day; a stock that leaves and re-enters its buy range alerts again.
+- [ ] Phone notifications for the watchlist (web push after the daily scrape; needs subscriptions stored server-side).
 - [ ] Weekly "what happened to last month's tips" post.
 
 ## Before public launch

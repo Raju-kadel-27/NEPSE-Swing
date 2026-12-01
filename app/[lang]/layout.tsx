@@ -9,7 +9,10 @@ import { LocaleProvider } from "@/components/locale";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeProvider } from "@/components/theme";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { getMeta } from "@/lib/data";
+import { backtestFor } from "@/lib/backtest/results";
+import { getMeta, getPicks } from "@/lib/data";
+import { DEFAULT_HORIZON } from "@/lib/horizon";
+import { buySymbols } from "@/lib/watchlist";
 import { longDate } from "@/lib/format";
 import { LOCALES, localePath } from "@/lib/i18n/config";
 import { common } from "@/lib/i18n/messages/common";
@@ -50,7 +53,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
-  const [{ isDemo, asOf, historyDays }, lang] = await Promise.all([getMeta(), getLang()]);
+  const [{ isDemo, asOf, historyDays }, lang, picks] = await Promise.all([getMeta(), getLang(), getPicks(DEFAULT_HORIZON)]);
+  // Stocks at a good price today; any the visitor watches light up the My list tab.
+  const buyNow = buySymbols(picks, backtestFor(DEFAULT_HORIZON).bySymbol);
   const t = common[lang];
   const s = simple[lang];
   const dot = <span className={`size-1.5 rounded-full ${isDemo ? "bg-warning" : "bg-success"}`} />;
@@ -73,7 +78,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
                   {t.demoBanner}
                 </div>
               )}
-              <SiteHeader status={status} />
+              <SiteHeader status={status} buyNow={buyNow} />
               <p className="flex items-center justify-center gap-2 border-b bg-muted/40 px-4 py-1.5 text-xs text-muted-foreground xl:hidden">
                 {dot} {isDemo ? t.demoStatus : s.updated(longDate(asOf))}
               </p>
@@ -102,7 +107,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
                   </div>
                 </div>
               </footer>
-              <BottomNav />
+              <BottomNav buyNow={buyNow} />
               <Welcome />
             </TooltipProvider>
           </ThemeProvider>
