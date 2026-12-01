@@ -21,7 +21,7 @@ function PlanCell({ label, tip, value, sub, tone }: { label: string; tip: string
         {label} <InfoTip text={tip} />
       </div>
       <div className={`mt-0.5 truncate text-[15px] font-semibold tabular-nums ${color}`}>{value}</div>
-      {sub && <div className={`text-[11px] tabular-nums ${tone ? color : "text-success"} opacity-80`}>{sub}</div>}
+      {sub && <div className={`text-xs tabular-nums ${tone ? color : "text-success"} opacity-80`}>{sub}</div>}
     </div>
   );
 }
@@ -69,7 +69,7 @@ export function PickCard({ p, horizon, spark, weak, lang }: { p: Pick; horizon: 
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <span className="text-lg font-semibold tracking-tight">{p.symbol}</span>
-            <span className="truncate rounded-md bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">{p.sector}</span>
+            <span className="truncate rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{p.sector}</span>
           </div>
           <p className="truncate text-xs text-muted-foreground">{p.name}</p>
         </div>

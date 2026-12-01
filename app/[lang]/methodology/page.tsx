@@ -207,7 +207,7 @@ function TrackRecordCard({ lang }: { lang: Locale }) {
               </div>
             </>
           )}
-          <p className="text-xs text-muted-foreground">{t.note}</p>
+          <p id="price-filter" className="scroll-mt-24 text-sm text-muted-foreground">{t.note}</p>
         </div>
       </CardContent>
     </Card>

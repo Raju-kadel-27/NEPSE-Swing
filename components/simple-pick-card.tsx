@@ -59,7 +59,7 @@ export function SimplePickCard({ p, reasons, horizon, index = 0 }: { p: Pick; re
         <div className="space-y-1.5">
           <div className="grid grid-cols-2 gap-2">
             <div className="rounded-xl bg-success/8 px-3 py-2.5">
-              <p className="text-xs text-muted-foreground">{t.ifWell}</p>
+              <p className="text-sm text-muted-foreground">{t.ifWell}</p>
               <p className="text-lg font-bold text-success tabular-nums">+{fmt(Math.round(gain))}</p>
             </div>
             <div className="rounded-xl bg-destructive/8 px-3 py-2.5">
@@ -67,7 +67,7 @@ export function SimplePickCard({ p, reasons, horizon, index = 0 }: { p: Pick; re
               <p className="text-lg font-bold text-destructive tabular-nums">−{fmt(Math.round(loss))}</p>
             </div>
           </div>
-          <p className="text-xs text-muted-foreground">{t.shares(fmt(amount), shares, c.horizonLabel[horizon.key])}</p>
+          <p className="text-sm text-muted-foreground">{t.shares(fmt(amount), shares, c.horizonLabel[horizon.key])}</p>
         </div>
       ) : (
         <p className="rounded-xl bg-muted px-3 py-2.5 text-sm text-muted-foreground">{t.tooSmall(fmt(amount), fmt(Math.round(p.entryHigh)))}</p>

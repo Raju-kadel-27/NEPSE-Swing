@@ -37,7 +37,7 @@ export function useAlertCount(buyNow: string[]) {
 
 export function AlertDot({ n, className }: { n: number; className?: string }) {
   if (!n) return null;
-  return <span className={cn("animate-rise inline-flex min-w-4.5 items-center justify-center rounded-full bg-success px-1 text-[10px] leading-4.5 font-bold text-white tabular-nums", className)}>{n}</span>;
+  return <span className={cn("animate-rise inline-flex min-w-4.5 items-center justify-center rounded-full bg-success px-1 text-xs leading-4.5 font-bold text-white tabular-nums", className)}>{n}</span>;
 }
 
 // Star toggle for a stock page; the label changes so it reads well without the icon.

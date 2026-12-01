@@ -72,7 +72,7 @@ async function TrackView({ searchParams }: { searchParams: PageProps<"/[lang]/tr
         title={t.title}
         aside={<>
           <HorizonPicker current={horizon} basePath="/track-record" lang={lang} className="sm:flex-col sm:items-start sm:gap-2.5 [&>nav]:w-full" />
-          <p className="text-xs text-muted-foreground">{since ? t.since(longDate(since)) : t.noSince}</p>
+          <p className="text-sm text-muted-foreground">{since ? t.since(longDate(since)) : t.noSince}</p>
         </>}
       >
         <p>{t.intro}</p>
@@ -106,7 +106,7 @@ async function TrackView({ searchParams }: { searchParams: PageProps<"/[lang]/tr
               <SummaryBlock title={t.headline(PREFERRED_MAX_PRICE)} s={summarizeTrack(cheap)} t={t} />
               <SummaryBlock title={t.allPicks} s={summarizeTrack(picks)} t={t} />
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {t.typicalNote(backtestFor(horizon.key).from.slice(0, 4), backtestFor(horizon.key).to.slice(0, 4), signedPct(bt.avgNetPct, 1), Math.round(bt.winRate * 100))}
             </p>
             <PicksLog picks={picks} horizon={horizon} lang={lang} />
@@ -196,7 +196,7 @@ function PicksLog({ picks, horizon, lang }: { picks: GradedPick[]; horizon: Hori
         </Table>
       </div>
       {picks.length > MAX_ROWS && <p className="text-xs text-muted-foreground">{t.showing(MAX_ROWS, picks.length)}</p>}
-      <p className="text-xs text-muted-foreground">{t.note}</p>
+      <p className="text-sm text-muted-foreground">{t.note}</p>
     </section>
   );
 }
@@ -325,7 +325,7 @@ function MovesLog({ picks, horizon, lang }: { picks: GradedPick[]; horizon: Hori
           </TableBody>
         </Table>
       </div>
-      <p className="text-xs text-muted-foreground">{t.note}</p>
+      <p className="text-sm text-muted-foreground">{t.note}</p>
     </section>
   );
 }
@@ -401,7 +401,7 @@ function YearTable({ years, t }: { years: [string, Stats][]; t: T["years"] }) {
           </TableBody>
         </Table>
       </div>
-      <p className="text-xs text-muted-foreground">{t.missing}</p>
+      <p className="text-sm text-muted-foreground">{t.missing}</p>
     </section>
   );
 }

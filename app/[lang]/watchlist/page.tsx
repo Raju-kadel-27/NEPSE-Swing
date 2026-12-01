@@ -26,7 +26,7 @@ export default async function WatchlistPage() {
     <div className="space-y-6">
       <PageHeader icon={Star} eyebrow={t.eyebrow} title={t.title}>
         <p>{t.intro}</p>
-        <p className="text-xs">{t.private}</p>
+        <p className="text-sm">{t.private}</p>
       </PageHeader>
       <Suspense fallback={<Skeleton className="h-40 w-full rounded-2xl" />}>
         <WatchlistData />

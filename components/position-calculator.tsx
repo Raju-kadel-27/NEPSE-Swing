@@ -97,7 +97,7 @@ export function PositionCalculator({ symbol, entry, stop }: { symbol: string; en
             </div>
           )}
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {t.t3}
         </p>
       </CardContent>

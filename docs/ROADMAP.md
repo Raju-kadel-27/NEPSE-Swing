@@ -49,6 +49,8 @@ Goal: a non-investor understands the home page in 10 seconds. Simple must not hi
 - [x] Visual polish: phone bottom tab bar (Today, All stocks, Check a tip, Learn), header nav on desktop only, Nepali grouping (1,00,000), bigger touch targets. "My list" tab added in Phase 4.
 - [x] Motion: rising cards with stagger, traffic light glow, price marker slide, route crossfade via React `<ViewTransition>`; all off under prefers-reduced-motion; prices never animate.
 - [x] Trust: `/about` (who we are, how we make money, data sources), "Prices from ... close" on every page, footer links, first-visit 3-screen welcome (`components/welcome.tsx`). About copy needs the owner's review.
+- [x] `/stocks` hero: headline is just the count at a good price; the Rs 500 default moved to a scope line with "at any price" count and a "why?" link to `/methodology#price-filter`; one "See the N stocks" button jumps to the list.
+- [x] Readability: `text-xs` is 13px (theme override in `globals.css`), no 10/11px text, darker muted grey, and notes/disclaimers/hints moved to `text-sm`.
 - [ ] Hallway test with 5 non-investors before Phase 4.
 
 ## Phase 4: retention

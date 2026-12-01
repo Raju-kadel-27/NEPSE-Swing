@@ -24,7 +24,7 @@ export function BottomNav({ buyNow }: { buyNow: string[] }) {
               <Link
                 href={lp(n.href)}
                 aria-current={active ? "page" : undefined}
-                className={cn("flex min-h-14 flex-col items-center justify-center gap-1 px-0.5 text-center text-[11px] leading-tight font-semibold transition-colors", active ? "text-primary" : "text-muted-foreground")}
+                className={cn("flex min-h-14 flex-col items-center justify-center gap-1 px-0.5 text-center text-xs leading-tight font-semibold transition-colors", active ? "text-primary" : "text-muted-foreground")}
               >
                 <span className={cn("relative flex h-7 w-12 items-center justify-center rounded-full transition-all duration-300", active && "bg-primary/12")}>
                   <n.icon className={cn("size-5 transition-transform duration-300", active && "scale-110")} />
