@@ -7,14 +7,21 @@ import { ThemeProvider } from "@/components/theme";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { getMeta } from "@/lib/data";
 import { longDate } from "@/lib/format";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
+const DESCRIPTION = "Not tips. Check any NEPSE stock before you buy: buy range, stop-loss and target, pump warnings, company results and how often trades like it really made money.";
+
 export const metadata: Metadata = {
-  title: { default: "NEPSE Swing", template: "%s · NEPSE Swing" },
-  description: "Ranked NEPSE stock ideas for a 2-3 month holding period, from fundamentals, technicals and risk.",
+  metadataBase: new URL(SITE_URL),
+  title: { default: `${SITE_NAME}: check NEPSE stocks before you buy`, template: `%s · ${SITE_NAME}` },
+  description: DESCRIPTION,
+  alternates: { canonical: "./" },
+  openGraph: { type: "website", siteName: SITE_NAME, locale: "en_US", description: DESCRIPTION },
+  twitter: { card: "summary_large_image" },
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

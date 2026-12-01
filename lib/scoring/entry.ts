@@ -167,3 +167,7 @@ export const SIGNAL_LABEL: Record<Signal, string> = {
   not_yet: "Still falling",
   avoid: "Avoid",
 };
+
+// weak: the stock's own past buy signals lost money, so a buy signal reads as a caution.
+export const isCaution = (signal: Signal, weak?: boolean) => !!weak && (signal === "ready" || signal === "breakout");
+export const signalLabel = (signal: Signal, weak?: boolean) => (isCaution(signal, weak) ? "Buy price, poor record" : SIGNAL_LABEL[signal]);

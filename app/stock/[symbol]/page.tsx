@@ -21,11 +21,13 @@ import { HorizonPicker } from "@/components/horizon-picker";
 import { OddsCard } from "@/components/odds-card";
 import { PositionCalculator } from "@/components/position-calculator";
 import { getMeta, getPicks, getStock } from "@/lib/data";
-import { horizonQuery, parseHorizon, stockHref } from "@/lib/horizon";
+import { DEFAULT_HORIZON, horizonQuery, parseHorizon, stockHref } from "@/lib/horizon";
 import { npr, num, pctFrom } from "@/lib/format";
 import { sma } from "@/lib/indicators";
 import { shortDay } from "@/lib/market";
 import { isBuyableToday } from "@/lib/scoring";
+import { isCaution } from "@/lib/scoring/entry";
+import { stockShare } from "@/lib/share";
 import type { Pick } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -34,8 +36,12 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata(props: PageProps<"/stock/[symbol]">): Promise<Metadata> {
-  const { symbol } = await props.params;
-  return { title: symbol.toUpperCase() };
+  const symbol = (await props.params).symbol.toUpperCase();
+  const pick = (await getPicks(DEFAULT_HORIZON)).find((p) => p.symbol === symbol);
+  if (!pick) return { title: symbol };
+  const { title, description } = stockShare(pick, DEFAULT_HORIZON);
+  // Canonical drops ?h= so every holding period counts as one page for search.
+  return { title, description, alternates: { canonical: stockHref(symbol) }, openGraph: { title: `${symbol}: ${pick.name}`, description, url: stockHref(symbol) } };
 }
 
 // The one-sentence answer to "should I buy this today?"
@@ -147,7 +153,7 @@ async function StockView({ params, searchParams }: { params: PageProps<"/stock/[
         <HorizonPicker current={horizon} basePath={stockHref(pick.symbol)} className="sm:justify-between" />
       </div>
 
-      <Card className={cn("border-2 ring-0", weak && (pick.signal === "ready" || pick.signal === "breakout") ? DECISION_STYLE.wait : DECISION_STYLE[pick.signal])}>
+      <Card className={cn("border-2 ring-0", isCaution(pick.signal, weak) ? DECISION_STYLE.wait : DECISION_STYLE[pick.signal])}>
         <CardContent className="space-y-5">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
