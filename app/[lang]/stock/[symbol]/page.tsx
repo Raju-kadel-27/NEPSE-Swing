@@ -20,7 +20,11 @@ import { backtestFor, weakHistory } from "@/lib/backtest/results";
 import { HorizonPicker } from "@/components/horizon-picker";
 import { OddsCard } from "@/components/odds-card";
 import { PositionCalculator } from "@/components/position-calculator";
-import { getMeta, getPicks, getStock } from "@/lib/data";
+import { Advanced } from "@/components/mode";
+import { ReportCardView } from "@/components/report-card-view";
+import { marketHealth } from "@/lib/market-health";
+import { reportCard } from "@/lib/report-card";
+import { getMarketOverview, getMeta, getPicks, getStock } from "@/lib/data";
 import { DEFAULT_HORIZON, horizonQuery, parseHorizon, stockHref } from "@/lib/horizon";
 import { npr, num, pctFrom } from "@/lib/format";
 import { type Locale, localePath } from "@/lib/i18n/config";
@@ -125,7 +129,7 @@ async function StockView({ params, searchParams }: { params: PageProps<"/[lang]/
   const c = common[lang];
   const g = shared[lang].glossary;
   const horizon = parseHorizon(query.h);
-  const [stock, picks] = await Promise.all([getStock(symbol.toUpperCase()), getPicks(horizon.key)]);
+  const [stock, picks, overview] = await Promise.all([getStock(symbol.toUpperCase()), getPicks(horizon.key), getMarketOverview()]);
   const pick = picks.find((p) => p.symbol === symbol.toUpperCase());
   if (!stock || !pick) notFound();
 
@@ -138,10 +142,12 @@ async function StockView({ params, searchParams }: { params: PageProps<"/[lang]/
   const bt = backtestFor(horizon.key);
   const weak = weakHistory(bt.bySymbol[pick.symbol]);
   const hasLongAverages = m.sma50 !== null && m.sma200 !== null;
+  const health = marketHealth({ market: overview.last, money: overview.money, up: overview.up, down: overview.down, byRegime: bt.byRegime, byMoney: bt.byMoney, lang });
+  const card = reportCard({ pick, health, history: bt.bySymbol[pick.symbol], since: bt.from, lang });
 
   return (
     <div className="space-y-6">
-      <Link href={localePath(lang, `/${horizonQuery(horizon)}`)} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+      <Link href={localePath(lang, `/stocks${horizonQuery(horizon)}`)} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" /> {t.allPicks}
       </Link>
 
@@ -159,6 +165,8 @@ async function StockView({ params, searchParams }: { params: PageProps<"/[lang]/
           <ChangeText pct={pick.changePct} className="text-sm" /> <span className="text-xs text-muted-foreground">{t.lastDay}</span>
         </div>
       </header>
+
+      <ReportCardView card={card} lang={lang} />
 
       <div className="rounded-2xl border bg-card px-4 py-3">
         <HorizonPicker current={horizon} basePath={stockHref(pick.symbol)} lang={lang} className="sm:justify-between" />
@@ -190,152 +198,154 @@ async function StockView({ params, searchParams }: { params: PageProps<"/[lang]/
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader><CardTitle>{t.whyGood}</CardTitle></CardHeader>
-          <CardContent>
-            {pick.reasons.length ? (
-              <ul className="space-y-2.5 text-sm">
-                {pick.reasons.map((r) => <li key={r} className="flex gap-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" />{tr(lang, r)}</li>)}
-              </ul>
-            ) : <p className="text-sm text-muted-foreground">{t.nothing}</p>}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle>{t.watch}</CardTitle></CardHeader>
-          <CardContent>
-            {pick.flags.length ? (
-              <ul className="space-y-2.5 text-sm">
-                {pick.flags.map((f) => <li key={f} className="flex gap-2"><AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />{tr(lang, f)}</li>)}
-              </ul>
-            ) : <p className="text-sm text-muted-foreground">{t.noFlags}</p>}
-          </CardContent>
-        </Card>
-      </div>
-
       <PositionCalculator key={`${pick.symbol}-${horizon.key}`} symbol={pick.symbol} entry={pick.entryHigh} stop={pick.stopLoss} />
 
-      <OddsCard horizon={horizon} lang={lang} />
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-1.5">{c.qualityScore} <InfoTip text={g.score} /></CardTitle>
-            <CardDescription>{t.qualityDesc(c.horizonAdj[horizon.key])}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-5">
-            <div className="flex items-center gap-4">
-              <ScoreRing score={pick.total} size={72} lang={lang} />
-              <p className="text-sm text-muted-foreground">
-                {pick.total >= 70 ? t.strong : pick.total >= 55 ? t.decent : t.weakOverall} {t.scale}
-              </p>
+      <Card className="min-w-0">
+        <CardHeader>
+          <CardTitle>{t.price}</CardTitle>
+          <CardDescription>
+            {chart.length >= 20 ? t.priceDesc(Math.min(chart.length, 180)) : t.collecting}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {chart.length >= 20 ? (
+            <PriceChart data={chart} stopLoss={pick.stopLoss} target={pick.target} />
+          ) : (
+            <div className="flex h-64 flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-6 text-center text-sm text-muted-foreground">
+              <LineChart className="size-8 opacity-50" />
+              <p>{t.chartLater(chart.length)}</p>
+              <p className="text-xs">{t.averages(num(m.avg120), num(m.avg180))}</p>
             </div>
-            <div className="space-y-3">
-              <ScoreMeter label={c.part.fundamental} score={pick.fundamental} tip={g.company} />
-              <ScoreMeter label={c.part.technical} score={pick.technical} tip={g.trend} />
-              <ScoreMeter label={c.part.risk} score={pick.risk} tip={g.safety} />
-            </div>
-          </CardContent>
-        </Card>
+          )}
+        </CardContent>
+      </Card>
 
-        <Card className="min-w-0 lg:col-span-2">
-          <CardHeader>
-            <CardTitle>{t.price}</CardTitle>
-            <CardDescription>
-              {chart.length >= 20 ? t.priceDesc(Math.min(chart.length, 180)) : t.collecting}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {chart.length >= 20 ? (
-              <PriceChart data={chart} stopLoss={pick.stopLoss} target={pick.target} />
-            ) : (
-              <div className="flex h-64 flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-6 text-center text-sm text-muted-foreground">
-                <LineChart className="size-8 opacity-50" />
-                <p>{t.chartLater(chart.length)}</p>
-                <p className="text-xs">{t.averages(num(m.avg120), num(m.avg180))}</p>
+      <Advanced>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Card>
+            <CardHeader><CardTitle>{t.whyGood}</CardTitle></CardHeader>
+            <CardContent>
+              {pick.reasons.length ? (
+                <ul className="space-y-2.5 text-sm">
+                  {pick.reasons.map((r) => <li key={r} className="flex gap-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" />{tr(lang, r)}</li>)}
+                </ul>
+              ) : <p className="text-sm text-muted-foreground">{t.nothing}</p>}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader><CardTitle>{t.watch}</CardTitle></CardHeader>
+            <CardContent>
+              {pick.flags.length ? (
+                <ul className="space-y-2.5 text-sm">
+                  {pick.flags.map((f) => <li key={f} className="flex gap-2"><AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />{tr(lang, f)}</li>)}
+                </ul>
+              ) : <p className="text-sm text-muted-foreground">{t.noFlags}</p>}
+            </CardContent>
+          </Card>
+        </div>
+
+        <OddsCard horizon={horizon} lang={lang} />
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-1.5">{c.qualityScore} <InfoTip text={g.score} /></CardTitle>
+              <CardDescription>{t.qualityDesc(c.horizonAdj[horizon.key])}</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div className="flex items-center gap-4">
+                <ScoreRing score={pick.total} size={72} lang={lang} />
+                <p className="text-sm text-muted-foreground">
+                  {pick.total >= 70 ? t.strong : pick.total >= 55 ? t.decent : t.weakOverall} {t.scale}
+                </p>
               </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+              <div className="space-y-3">
+                <ScoreMeter label={c.part.fundamental} score={pick.fundamental} tip={g.company} />
+                <ScoreMeter label={c.part.technical} score={pick.technical} tip={g.trend} />
+                <ScoreMeter label={c.part.risk} score={pick.risk} tip={g.safety} />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
 
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold tracking-tight">{t.details}</h2>
-        <Tabs defaultValue="numbers" className="gap-4">
-          <TabsList>
-            <TabsTrigger value="numbers">{t.tabs.numbers}</TabsTrigger>
-            <TabsTrigger value="results">{t.tabs.results}</TabsTrigger>
-            <TabsTrigger value="dividends">{t.tabs.dividends}</TabsTrigger>
-          </TabsList>
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold tracking-tight">{t.details}</h2>
+          <Tabs defaultValue="numbers" className="gap-4">
+            <TabsList>
+              <TabsTrigger value="numbers">{t.tabs.numbers}</TabsTrigger>
+              <TabsTrigger value="results">{t.tabs.results}</TabsTrigger>
+              <TabsTrigger value="dividends">{t.tabs.dividends}</TabsTrigger>
+            </TabsList>
 
-          <TabsContent value="numbers">
-            <Card>
-              <CardContent>
-                <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <Metric label={t.metric.eps} value={m.eps == null ? "–" : `${c.rs} ${num(m.eps)}`} />
-                  <Metric label={t.metric.pe} value={num(m.pe)} />
-                  <Metric label={t.metric.change1y} value={m.change1y == null ? t.metric.notEnough : `${m.change1y > 0 ? "+" : ""}${num(m.change1y)}%`} />
-                  <Metric label={t.metric.pbv} value={num(m.pbv, 2)} />
-                  <Metric label={t.metric.roe} value={m.roe == null ? "–" : `${num(m.roe)}%`} />
-                  <Metric label={t.metric.growth} value={m.epsGrowthYoY == null ? t.metric.notEnough : `${(m.epsGrowthYoY * 100).toFixed(0)}%`} />
-                  <Metric label={t.metric.rsi} value={m.rsi == null ? t.metric.notEnough : num(m.rsi)} />
-                  <Metric label={t.metric.avg(hasLongAverages ? 50 : 120)} value={num(hasLongAverages ? m.sma50 : m.avg120)} />
-                  <Metric label={t.metric.avg(hasLongAverages ? 200 : 180)} value={num(hasLongAverages ? m.sma200 : m.avg180)} />
-                  <Metric label={t.metric.turnover} value={npr(m.avgTurnover)} />
-                </dl>
-              </CardContent>
-            </Card>
-          </TabsContent>
+            <TabsContent value="numbers">
+              <Card>
+                <CardContent>
+                  <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <Metric label={t.metric.eps} value={m.eps == null ? "–" : `${c.rs} ${num(m.eps)}`} />
+                    <Metric label={t.metric.pe} value={num(m.pe)} />
+                    <Metric label={t.metric.change1y} value={m.change1y == null ? t.metric.notEnough : `${m.change1y > 0 ? "+" : ""}${num(m.change1y)}%`} />
+                    <Metric label={t.metric.pbv} value={num(m.pbv, 2)} />
+                    <Metric label={t.metric.roe} value={m.roe == null ? "–" : `${num(m.roe)}%`} />
+                    <Metric label={t.metric.growth} value={m.epsGrowthYoY == null ? t.metric.notEnough : `${(m.epsGrowthYoY * 100).toFixed(0)}%`} />
+                    <Metric label={t.metric.rsi} value={m.rsi == null ? t.metric.notEnough : num(m.rsi)} />
+                    <Metric label={t.metric.avg(hasLongAverages ? 50 : 120)} value={num(hasLongAverages ? m.sma50 : m.avg120)} />
+                    <Metric label={t.metric.avg(hasLongAverages ? 200 : 180)} value={num(hasLongAverages ? m.sma200 : m.avg180)} />
+                    <Metric label={t.metric.turnover} value={npr(m.avgTurnover)} />
+                  </dl>
+                </CardContent>
+              </Card>
+            </TabsContent>
 
-          <TabsContent value="results">
-            <Card>
-              <CardHeader><CardDescription>{t.resultsDesc}</CardDescription></CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow><TableHead>{t.quarterCols.quarter}</TableHead><TableHead className="text-right">{t.quarterCols.eps}</TableHead><TableHead className="text-right">{t.quarterCols.book}</TableHead><TableHead className="text-right">{t.quarterCols.roe}</TableHead></TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {[...stock.quarters].reverse().map((q) => (
-                      <TableRow key={`${q.fiscalYear}-${q.quarter}`}>
-                        <TableCell>Q{q.quarter} {q.fiscalYear}</TableCell>
-                        <TableCell className="text-right tabular-nums">{num(q.eps, 2)}</TableCell>
-                        <TableCell className="text-right tabular-nums">{num(q.netWorthPerShare)}</TableCell>
-                        <TableCell className="text-right tabular-nums">{num(q.roe)}%</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="dividends">
-            <Card>
-              <CardHeader><CardDescription>{t.dividendsDesc}</CardDescription></CardHeader>
-              <CardContent>
-                {stock.actions.length ? (
+            <TabsContent value="results">
+              <Card>
+                <CardHeader><CardDescription>{t.resultsDesc}</CardDescription></CardHeader>
+                <CardContent>
                   <Table>
                     <TableHeader>
-                      <TableRow><TableHead>{t.dividendCols.year}</TableHead><TableHead className="text-right">{t.dividendCols.cash}</TableHead><TableHead className="text-right">{t.dividendCols.bonus}</TableHead><TableHead className="text-right">{t.dividendCols.right}</TableHead></TableRow>
+                      <TableRow><TableHead>{t.quarterCols.quarter}</TableHead><TableHead className="text-right">{t.quarterCols.eps}</TableHead><TableHead className="text-right">{t.quarterCols.book}</TableHead><TableHead className="text-right">{t.quarterCols.roe}</TableHead></TableRow>
                     </TableHeader>
                     <TableBody>
-                      {[...stock.actions].reverse().map((a) => (
-                        <TableRow key={a.fiscalYear}>
-                          <TableCell>{a.fiscalYear}</TableCell>
-                          <TableCell className="text-right tabular-nums">{a.cashDividendPct}%</TableCell>
-                          <TableCell className="text-right tabular-nums">{a.bonusPct}%</TableCell>
-                          <TableCell className="text-right">{a.rightRatio ?? "–"}</TableCell>
+                      {[...stock.quarters].reverse().map((q) => (
+                        <TableRow key={`${q.fiscalYear}-${q.quarter}`}>
+                          <TableCell>Q{q.quarter} {q.fiscalYear}</TableCell>
+                          <TableCell className="text-right tabular-nums">{num(q.eps, 2)}</TableCell>
+                          <TableCell className="text-right tabular-nums">{num(q.netWorthPerShare)}</TableCell>
+                          <TableCell className="text-right tabular-nums">{num(q.roe)}%</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
                   </Table>
-                ) : <p className="text-sm text-muted-foreground">{t.noDividends}</p>}
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
-      </section>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="dividends">
+              <Card>
+                <CardHeader><CardDescription>{t.dividendsDesc}</CardDescription></CardHeader>
+                <CardContent>
+                  {stock.actions.length ? (
+                    <Table>
+                      <TableHeader>
+                        <TableRow><TableHead>{t.dividendCols.year}</TableHead><TableHead className="text-right">{t.dividendCols.cash}</TableHead><TableHead className="text-right">{t.dividendCols.bonus}</TableHead><TableHead className="text-right">{t.dividendCols.right}</TableHead></TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {[...stock.actions].reverse().map((a) => (
+                          <TableRow key={a.fiscalYear}>
+                            <TableCell>{a.fiscalYear}</TableCell>
+                            <TableCell className="text-right tabular-nums">{a.cashDividendPct}%</TableCell>
+                            <TableCell className="text-right tabular-nums">{a.bonusPct}%</TableCell>
+                            <TableCell className="text-right">{a.rightRatio ?? "–"}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  ) : <p className="text-sm text-muted-foreground">{t.noDividends}</p>}
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
+        </section>
+      </Advanced>
     </div>
   );
 }

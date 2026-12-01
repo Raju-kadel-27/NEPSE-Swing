@@ -10,7 +10,7 @@ const en = {
     notYet: "Don't buy yet. The price is still falling",
     avoid: "Avoid for now",
   },
-  allPicks: "All picks",
+  allPicks: "All stocks",
   lastDay: "on the last trading day",
   plan: {
     buyAt: "Buy at",
@@ -95,7 +95,7 @@ const ne: typeof en = {
     notYet: "अहिले नकिन्नुहोस्। मूल्य अझै घट्दैछ",
     avoid: "अहिले नकिन्नुहोस्",
   },
-  allPicks: "सबै छनोट",
+  allPicks: "सबै शेयर",
   lastDay: "पछिल्लो कारोबार दिनमा",
   plan: {
     buyAt: "किन्ने मूल्य",

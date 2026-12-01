@@ -1,22 +1,29 @@
 "use client";
 
-import { BookOpen, GraduationCap, Languages, LineChart, ListChecks, type LucideIcon, ShieldQuestion } from "lucide-react";
+import { GraduationCap, House, Languages, LineChart, List, type LucideIcon, ShieldQuestion } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { useLang, useLocalePath, useMessages } from "@/components/locale";
+import { ModeToggle } from "@/components/mode";
 import { ThemeToggle } from "@/components/theme";
 import { switchLocalePath } from "@/lib/i18n/config";
 import { common } from "@/lib/i18n/messages/common";
+import { simple } from "@/lib/i18n/messages/simple";
 import { cn } from "@/lib/utils";
 
-const NAV: { href: string; key: keyof (typeof common)["en"]["nav"]; icon: LucideIcon }[] = [
-  { href: "/", key: "picks", icon: ListChecks },
-  { href: "/check", key: "check", icon: ShieldQuestion },
-  { href: "/track-record", key: "performance", icon: LineChart },
-  { href: "/learn", key: "learn", icon: GraduationCap },
-  { href: "/methodology", key: "how", icon: BookOpen },
+type TabKey = keyof (typeof simple)["en"]["tabs"];
+export const NAV: { href: string; key: Exclude<TabKey, "aria">; icon: LucideIcon; phone: boolean }[] = [
+  { href: "/", key: "today", icon: House, phone: true },
+  { href: "/stocks", key: "stocks", icon: List, phone: true },
+  { href: "/check", key: "check", icon: ShieldQuestion, phone: true },
+  { href: "/learn", key: "learn", icon: GraduationCap, phone: true },
+  { href: "/track-record", key: "record", icon: LineChart, phone: false },
 ];
+
+// Which tab a path belongs to; stock pages count as the list.
+export const isActive = (href: string, path: string) =>
+  href === "/" ? path === "/" : href === "/stocks" ? path.startsWith("/stocks") || path.startsWith("/stock/") : path.startsWith(href);
 
 // Same page in the other language, keeping the query (holding period, tip search).
 function LangLinkView({ path, qs = "" }: { path: string; qs?: string }) {
@@ -65,29 +72,30 @@ export function SiteHeader({ status }: { status: React.ReactNode }) {
   const fullPath = usePathname();
   const path = fullPath.replace(/^\/ne(?=\/|$)/, "") || "/";
   const t = useMessages(common);
+  const tabs = useMessages(simple).tabs;
   const lp = useLocalePath();
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-md supports-backdrop-filter:bg-background/65">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:gap-8 sm:px-6">
         <Link href={lp("/")} className="flex items-center gap-2.5" aria-label={t.home}>
           <Logo />
-          <span className="hidden text-base font-semibold tracking-tight sm:inline">NEPSE <span className="text-primary">Swing</span></span>
+          <span className="hidden text-base font-semibold tracking-tight min-[400px]:inline">NEPSE <span className="text-primary">Swing</span></span>
         </Link>
-        <nav aria-label="Main" className="flex min-w-0 items-center gap-1 overflow-x-auto overflow-y-hidden text-sm sm:overflow-visible">
+        <nav aria-label={tabs.aria} className="hidden min-w-0 items-center gap-1 text-sm md:flex">
           {NAV.map((n) => {
-            const active = n.href === "/" ? path === "/" || path.startsWith("/stock") : path.startsWith(n.href);
+            const active = isActive(n.href, path);
             return (
               <Link
                 key={n.href}
                 href={lp(n.href)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 whitespace-nowrap transition-colors sm:px-3",
+                  "flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 whitespace-nowrap transition-colors",
                   active ? "bg-primary/10 font-medium text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground",
                 )}
               >
-                <n.icon className="hidden size-4 sm:block" />
-                {t.nav[n.key]}
+                <n.icon className="hidden size-4 lg:block" />
+                {tabs[n.key]}
               </Link>
             );
           })}
@@ -95,6 +103,7 @@ export function SiteHeader({ status }: { status: React.ReactNode }) {
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {status}
           <LangLink path={fullPath} />
+          <ModeToggle />
           <ThemeToggle />
         </div>
       </div>

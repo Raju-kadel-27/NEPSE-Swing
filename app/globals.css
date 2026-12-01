@@ -115,3 +115,32 @@
     cursor: pointer;
   }
 }
+
+/* Motion: gentle entrances only; prices never animate their value. */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+}
+@keyframes marker-in {
+  from { left: 0; opacity: 0; }
+}
+@keyframes glow {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklch, currentColor 55%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 14px transparent; }
+}
+@utility animate-rise {
+  animation: rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@utility animate-marker {
+  animation: marker-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@utility animate-glow {
+  animation: glow 1.8s ease-out 0.3s 3;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise, .animate-marker, .animate-glow { animation: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

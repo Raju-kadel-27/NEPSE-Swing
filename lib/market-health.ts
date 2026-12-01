@@ -5,7 +5,8 @@ import type { MoneyCondition } from "./scoring/money";
 import type { MarketDay } from "./scoring/regime";
 
 export type Light = "green" | "amber" | "red";
-export type MarketHealth = { light: Light; title: string; advice: string; facts: string[]; pastAvgPct: number | null };
+// `past`: backtest stats for trades started in this market state, when known.
+export type MarketHealth = { light: Light; title: string; advice: string; facts: string[]; pastAvgPct: number | null; past: Stats | null };
 
 // Traffic light for "is now a good time to buy?" from the market trend and interbank rate; tight money outranks trend.
 export function marketHealth({ market, money, up, down, byRegime, byMoney, lang = "en" }: {
@@ -18,10 +19,14 @@ export function marketHealth({ market, money, up, down, byRegime, byMoney, lang 
   if (up + down > 0) facts.push(t.moveFact(up, down));
   if (money) facts.push(t.moneyFact(money.rate, money.tight));
 
-  if (money?.tight) return { light: "red", facts, pastAvgPct: byMoney?.tight?.avgNetPct ?? null, ...t.tight };
-  if (!market) return { light: "amber", facts, pastAvgPct: null, ...t.noData };
-  const pastAvgPct = byRegime[market.regime]?.avgNetPct ?? null;
-  if (market.regime === "bear") return { light: "red", facts, pastAvgPct, ...t.bear };
-  if (market.regime === "bull") return { light: "green", facts, pastAvgPct, ...t.bull };
-  return { light: "amber", facts, pastAvgPct, ...t.neutral };
+  if (money?.tight) {
+    const past = byMoney?.tight ?? null;
+    return { light: "red", facts, pastAvgPct: past?.avgNetPct ?? null, past, ...t.tight };
+  }
+  if (!market) return { light: "amber", facts, pastAvgPct: null, past: null, ...t.noData };
+  const past = byRegime[market.regime] ?? null;
+  const pastAvgPct = past?.avgNetPct ?? null;
+  if (market.regime === "bear") return { light: "red", facts, pastAvgPct, past, ...t.bear };
+  if (market.regime === "bull") return { light: "green", facts, pastAvgPct, past, ...t.bull };
+  return { light: "amber", facts, pastAvgPct, past, ...t.neutral };
 }

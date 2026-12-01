@@ -41,14 +41,14 @@ Update the checkboxes as work lands so any session can pick up from here.
 
 Goal: a non-investor understands the home page in 10 seconds. Simple must not hide the honest odds.
 
-- [ ] Home page mockup (artifact) approved before code.
-- [ ] Home answers three questions in order: is today a good day to buy (one traffic light, plain sentence), which 3-5 stocks are worth a look, and check a tip. Market strip, interbank, odds detail and hold picker move off home; home fixed at 2M.
-- [ ] Simple mode by default, Pro toggle in the header brings back the full table, scores and indicators (closes "Simplify the picks table").
-- [ ] Rupee language: ask "how much do you want to invest?" once and show gain/loss in their rupees; no breadth, R:R, score, regime or zone words in Simple mode.
-- [ ] Stock page report card: 5 yes/no checks (profit, fair price, easy to sell, market OK, our record) plus a one-line verdict; chart and calculator below.
-- [ ] Visual polish: one accent colour, one badge per card, bigger mobile text, bottom tab bar (Today, Check a tip, Learn, My list), Devanagari font, lakh number format.
-- [ ] Motion: staggered card fade-in, count-up hero number, traffic light glow, zone marker slide, view transitions; off under prefers-reduced-motion; prices never animate.
-- [ ] Trust: About page, how we make money, data sources, "last updated" time on every page, first-visit 3-screen welcome.
+- [x] Home page mockup (design canvas artifact) approved before code.
+- [x] Home answers three questions in order: is today a good day to buy (`components/today-light.tsx`, odds as 10 dots), which 3 stocks are worth a look (`topPicks`, `components/simple-pick-card.tsx`), and check a tip. Full list, hold picker, market strip and odds detail moved to `/stocks`; home fixed at 2M.
+- [x] Simple mode by default, Pro switch in the header (`components/mode.tsx`, localStorage): Pro gets the table on wide screens, score/R:R on cards and expert stock sections open. Closes "Simplify the picks table".
+- [x] Rupee language: "How much do you want to put in?" (`components/amount.tsx`) drives after-fee gain/loss on every card (`rupeeOutcome`); plain reasons (`plainReasons`) with no P/E, ROE or score words.
+- [x] Stock page report card (`lib/report-card.ts`): 5 yes/no checks plus a verdict; never "good" unless the price check passes. Why/watch, odds, score and detail tabs fold under "More details" in Simple mode.
+- [x] Visual polish: phone bottom tab bar (Today, All stocks, Check a tip, Learn), header nav on desktop only, Nepali grouping (1,00,000), bigger touch targets. "My list" tab waits for the Phase 4 watchlist.
+- [x] Motion: rising cards with stagger, traffic light glow, price marker slide, route crossfade via React `<ViewTransition>`; all off under prefers-reduced-motion; prices never animate.
+- [x] Trust: `/about` (who we are, how we make money, data sources), "Prices from ... close" on every page, footer links, first-visit 3-screen welcome (`components/welcome.tsx`). About copy needs the owner's review.
 - [ ] Hallway test with 5 non-investors before Phase 4.
 
 ## Phase 4: retention

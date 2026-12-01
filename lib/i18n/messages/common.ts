@@ -7,7 +7,6 @@ import { messages } from "../define";
 const en = {
   siteName: "NEPSE Swing",
   home: "NEPSE Swing home",
-  nav: { picks: "Today's Picks", check: "Check a tip", performance: "Performance", learn: "Learn", how: "How it works" },
   langSwitch: { label: "नेपाली", title: "नेपालीमा हेर्नुहोस्" },
   theme: "Toggle theme",
   demoBanner: "Demo data: prices and financials are simulated. Connect a database before trading on these picks.",
@@ -41,7 +40,6 @@ const en = {
 const ne: typeof en = {
   siteName: "NEPSE Swing",
   home: "NEPSE Swing गृहपृष्ठ",
-  nav: { picks: "आजका छनोट", check: "टिप्स जाँच्नुहोस्", performance: "नतिजा", learn: "सिक्नुहोस्", how: "कसरी काम गर्छ" },
   langSwitch: { label: "English", title: "View in English" },
   theme: "रङ बदल्नुहोस्",
   demoBanner: "नमुना डाटा: मूल्य र वित्तीय विवरण काल्पनिक हुन्। यी छनोटमा कारोबार गर्नुअघि डाटाबेस जोड्नुहोस्।",

@@ -3,6 +3,7 @@
 import { Hourglass, LayoutGrid, List, Search, SearchX, ShoppingCart, TableProperties } from "lucide-react";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { useLang } from "@/components/locale";
+import { useMode } from "@/components/mode";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -17,7 +18,7 @@ import { PicksTable } from "./picks-table";
 type Bucket = "buy" | "wait" | "all";
 type View = "cards" | "table";
 
-// Phones get cards (the table needs ~900px); the server renders the table and phones swap after hydration, below the fold.
+// Simple mode and phones get cards (the table needs ~900px); Pro mode on wide screens gets the full table.
 const WIDE = "(min-width: 768px)";
 const subscribeWide = (cb: () => void) => {
   const mq = window.matchMedia(WIDE);
@@ -58,9 +59,10 @@ export function PicksExplorer({ picks, horizon, sparks, weak }: { picks: Pick[];
   const [sort, setSort] = useState<SortKey>(TABS.buy.sort);
   const [chosenView, setView] = useState<View | null>(null);
   const wide = useWide();
+  const [mode] = useMode();
   const lang = useLang();
   const t = picksMsg[lang];
-  const view: View = chosenView ?? (wide ? "table" : "cards");
+  const view: View = chosenView ?? (mode === "pro" && wide ? "table" : "cards");
   const weakSet = useMemo(() => new Set(weak), [weak]);
 
   const sectors = useMemo(() => [...new Set(picks.map((p) => p.sector))].sort(), [picks]);
