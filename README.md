@@ -42,7 +42,8 @@ Run it once each trading day (Monday to Friday, after 3 pm NPT) to build price h
 - `lib/track/` – live track record: grades the saved `scores` picks against later prices with the backtest's rules (`/track-record`).
 - `lib/costs.ts` – broker commission, SEBON and DP fees, capital gains tax.
 - `scripts/` – `scrape.ts` (daily job), `migrate.ts`, `import-json.ts` (one-off import of the old file-based data).
-- `app/` – picks page, stock page, track record page, methodology page.
+- `app/[lang]/` – every page, in English (bare URLs, rewritten to `/en` by `proxy.ts`) and Nepali (`/ne/...`).
+- `lib/i18n/` – language config, `messages/` (English and Nepali text per area; Nepali is typed against English so a missing key fails tsc), `dynamic.ts` (Nepali for sentences built in `lib/scoring`).
 
 ## Tables
 

@@ -32,7 +32,7 @@ Update the checkboxes as work lands so any session can pick up from here.
 
 ## Phase 3: reach
 
-- [ ] Nepali language (Nepali/English toggle).
+- [x] Nepali language: every page at `/ne/...` (English stays at bare URLs), toggle in the header, hreflang links, Nepali titles and descriptions for sharing (share-image cards stay English: Satori cannot shape Devanagari). Text in `lib/i18n/messages/`; generated pick sentences in `lib/i18n/dynamic.ts`. Needs a native speaker to proofread before launch.
 - [x] Open Graph share images per stock for Facebook (`app/stock/[symbol]/opengraph-image.tsx`: price, signal, buy range, stop, target for the 2M hold) plus a site card.
 - [x] SEO: per-stock titles/descriptions (`lib/share.ts`), canonical URLs without `?h=`, `sitemap.xml`, `robots.txt`. Site URL in `lib/site.ts` (`NEXT_PUBLIC_SITE_URL` overrides).
 - [ ] Soft launch in 2-3 Facebook groups.

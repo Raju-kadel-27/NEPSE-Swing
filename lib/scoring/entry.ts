@@ -160,14 +160,5 @@ function rawPlan({ candles, snap, atr, total, excluded, spiked, days = 63, targe
     : `${r1(gap * 100)}% above the buy zone. Set a limit order at ${r1(hi)} or lower and wait for a dip.`);
 }
 
-export const SIGNAL_LABEL: Record<Signal, string> = {
-  ready: "At buy price",
-  breakout: "Breakout",
-  wait: "Wait for a dip",
-  not_yet: "Still falling",
-  avoid: "Avoid",
-};
-
 // weak: the stock's own past buy signals lost money, so a buy signal reads as a caution.
 export const isCaution = (signal: Signal, weak?: boolean) => !!weak && (signal === "ready" || signal === "breakout");
-export const signalLabel = (signal: Signal, weak?: boolean) => (isCaution(signal, weak) ? "Buy price, poor record" : SIGNAL_LABEL[signal]);
