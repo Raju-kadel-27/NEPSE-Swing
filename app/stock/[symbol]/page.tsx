@@ -19,6 +19,7 @@ import { TrackRecord } from "@/components/track-record";
 import { backtestFor, weakHistory } from "@/lib/backtest/results";
 import { HorizonPicker } from "@/components/horizon-picker";
 import { OddsCard } from "@/components/odds-card";
+import { PositionCalculator } from "@/components/position-calculator";
 import { getMeta, getPicks, getStock } from "@/lib/data";
 import { horizonQuery, parseHorizon, stockHref } from "@/lib/horizon";
 import { npr, num, pctFrom } from "@/lib/format";
@@ -194,6 +195,8 @@ async function StockView({ params, searchParams }: { params: PageProps<"/stock/[
           </CardContent>
         </Card>
       </div>
+
+      <PositionCalculator key={`${pick.symbol}-${horizon.key}`} symbol={pick.symbol} entry={pick.entryHigh} stop={pick.stopLoss} />
 
       <OddsCard horizon={horizon} />
 
