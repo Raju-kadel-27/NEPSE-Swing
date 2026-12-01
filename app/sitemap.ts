@@ -6,11 +6,13 @@ import { SITE_URL } from "@/lib/site";
 
 const PAGES: { path: string; changeFrequency: "daily" | "weekly" | "monthly"; priority: number }[] = [
   { path: "/", changeFrequency: "daily", priority: 1 },
+  { path: "/stocks", changeFrequency: "daily", priority: 0.9 },
   { path: "/check", changeFrequency: "monthly", priority: 0.9 },
   { path: "/risks", changeFrequency: "monthly", priority: 0.8 },
   { path: "/learn", changeFrequency: "monthly", priority: 0.8 },
   { path: "/track-record", changeFrequency: "weekly", priority: 0.6 },
   { path: "/methodology", changeFrequency: "monthly", priority: 0.5 },
+  { path: "/about", changeFrequency: "monthly", priority: 0.4 },
 ];
 
 const url = (path: string) => SITE_URL + (path === "/" ? "" : path);

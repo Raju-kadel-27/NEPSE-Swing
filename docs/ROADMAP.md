@@ -37,6 +37,20 @@ Update the checkboxes as work lands so any session can pick up from here.
 - [x] SEO: per-stock titles/descriptions (`lib/share.ts`), canonical URLs without `?h=`, `sitemap.xml`, `robots.txt`. Site URL in `lib/site.ts` (`NEXT_PUBLIC_SITE_URL` overrides).
 - [ ] Soft launch in 2-3 Facebook groups.
 
+## Phase 3.5: UI for beginners
+
+Goal: a non-investor understands the home page in 10 seconds. Simple must not hide the honest odds.
+
+- [x] Home page mockup (design canvas artifact) approved before code.
+- [x] Home answers three questions in order: is today a good day to buy (`components/today-light.tsx`, odds as 10 dots), which 3 stocks are worth a look (`topPicks`, `components/simple-pick-card.tsx`), and check a tip. Full list, hold picker, market strip and odds detail moved to `/stocks`; home fixed at 2M.
+- [x] Simple mode by default, Pro switch in the header (`components/mode.tsx`, localStorage): Pro gets the table on wide screens, score/R:R on cards and expert stock sections open. Closes "Simplify the picks table".
+- [x] Rupee language: "How much do you want to put in?" (`components/amount.tsx`) drives after-fee gain/loss on every card (`rupeeOutcome`); plain reasons (`plainReasons`) with no P/E, ROE or score words.
+- [x] Stock page report card (`lib/report-card.ts`): 5 yes/no checks plus a verdict; never "good" unless the price check passes. Why/watch, odds, score and detail tabs fold under "More details" in Simple mode.
+- [x] Visual polish: phone bottom tab bar (Today, All stocks, Check a tip, Learn), header nav on desktop only, Nepali grouping (1,00,000), bigger touch targets. "My list" tab waits for the Phase 4 watchlist.
+- [x] Motion: rising cards with stagger, traffic light glow, price marker slide, route crossfade via React `<ViewTransition>`; all off under prefers-reduced-motion; prices never animate.
+- [x] Trust: `/about` (who we are, how we make money, data sources), "Prices from ... close" on every page, footer links, first-visit 3-screen welcome (`components/welcome.tsx`). About copy needs the owner's review.
+- [ ] Hallway test with 5 non-investors before Phase 4.
+
 ## Phase 4: retention
 
 - [ ] Watchlist and alerts ("tell me when X enters its buy range").

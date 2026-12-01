@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono, Noto_Sans_Devanagari } from "next/font/google";
 import { Info } from "lucide-react";
 import Link from "next/link";
+import { ViewTransition } from "react";
+import { BottomNav } from "@/components/bottom-nav";
+import { Welcome } from "@/components/welcome";
 import { LocaleProvider } from "@/components/locale";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeProvider } from "@/components/theme";
@@ -10,6 +13,7 @@ import { getMeta } from "@/lib/data";
 import { longDate } from "@/lib/format";
 import { LOCALES, localePath } from "@/lib/i18n/config";
 import { common } from "@/lib/i18n/messages/common";
+import { simple } from "@/lib/i18n/messages/simple";
 import { pageMeta } from "@/lib/i18n/meta";
 import { getLang } from "@/lib/i18n/server";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
@@ -48,10 +52,12 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
   const [{ isDemo, asOf, historyDays }, lang] = await Promise.all([getMeta(), getLang()]);
   const t = common[lang];
+  const s = simple[lang];
+  const dot = <span className={`size-1.5 rounded-full ${isDemo ? "bg-warning" : "bg-success"}`} />;
 
   const status = (
-    <span className="hidden items-center gap-2 rounded-full border px-2.5 py-1 text-xs text-muted-foreground sm:inline-flex">
-      <span className={`size-1.5 rounded-full ${isDemo ? "bg-warning" : "bg-success"}`} />
+    <span className="hidden items-center gap-2 rounded-full border px-2.5 py-1 text-xs text-muted-foreground xl:inline-flex">
+      {dot}
       {isDemo ? t.demoStatus : t.pricesAsOf(longDate(asOf))}
     </span>
   );
@@ -68,6 +74,9 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
                 </div>
               )}
               <SiteHeader status={status} />
+              <p className="flex items-center justify-center gap-2 border-b bg-muted/40 px-4 py-1.5 text-xs text-muted-foreground xl:hidden">
+                {dot} {isDemo ? t.demoStatus : s.updated(longDate(asOf))}
+              </p>
               {!isDemo && historyDays < 200 && (
                 <div className="border-b bg-muted/40">
                   <div className="mx-auto flex max-w-7xl items-start gap-2 px-4 py-2 text-xs text-muted-foreground sm:px-6">
@@ -76,16 +85,25 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
                   </div>
                 </div>
               )}
-              <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">{children}</main>
-              <footer className="border-t">
-                <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:justify-between sm:px-6">
-                  <p>
-                    {t.footerWarning}{" "}
-                    <Link href={localePath(lang, "/risks")} className="font-medium text-foreground underline-offset-4 hover:underline">{t.readRisks}</Link>
-                  </p>
-                  <p className="shrink-0">{t.dataSource}</p>
+              <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8"><ViewTransition>{children}</ViewTransition></main>
+              <footer className="border-t pb-20 md:pb-0">
+                <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 text-xs text-muted-foreground sm:px-6">
+                  <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                    {([["/about", s.footer.about], ["/track-record", s.tabs.record], ["/methodology", s.footer.how], ["/risks", s.footer.risks]] as const).map(([href, label]) => (
+                      <Link key={href} href={localePath(lang, href)} className="font-medium text-foreground underline-offset-4 hover:underline">{label}</Link>
+                    ))}
+                  </nav>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:justify-between">
+                    <p>
+                      {t.footerWarning}{" "}
+                      <Link href={localePath(lang, "/risks")} className="font-medium text-foreground underline-offset-4 hover:underline">{t.readRisks}</Link>
+                    </p>
+                    <p className="shrink-0">{t.dataSource}</p>
+                  </div>
                 </div>
               </footer>
+              <BottomNav />
+              <Welcome />
             </TooltipProvider>
           </ThemeProvider>
         </LocaleProvider>
